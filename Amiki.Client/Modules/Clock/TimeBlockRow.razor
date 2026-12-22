@@ -18,7 +18,7 @@
     @if (Task is not null)
     {
         <MudCheckBox T="bool" Value="Task.IsDone" ValueChanged="_ => OnToggleTask.InvokeAsync(Task)" Size="Size.Small"
-                     Color="Color.Success" title="@(Task.IsDone ? "Mark not done" : "Mark the task done")" />
+                     Color="Color.Success" AriaLabel="@($"Done: {Task.Title}")" title="@(Task.IsDone ? "Mark not done" : "Mark the task done")" />
     }
     <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="Remove block"
                    OnClick="() => OnDelete.InvokeAsync(Block)" />

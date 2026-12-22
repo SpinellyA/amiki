@@ -8,7 +8,7 @@
 
 <div class="page-head">
     <div>
-        <MudText Typo="Typo.h4">What if</MudText>
+        <MudText Typo="Typo.h4" HtmlTag="h1">What if</MudText>
         <MudText Typo="Typo.body2" Class="muted">List what you might spend or get, see what's left. Copy a plan to try another version.</MudText>
     </div>
     <div class="head-actions">
@@ -68,7 +68,7 @@ else
                     Copy to compare
                 </MudButton>
             }
-            <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true" aria-label="Plan actions">
+            <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true" AriaLabel="Plan actions">
                 @if (!readOnly)
                 {
                     <MudMenuItem Icon="@Icons.Material.Outlined.Update" OnClick="() => Plans.UpdateToToday(_plan)">
@@ -177,7 +177,7 @@ else
                                             @if (plan.IsArchived) { <MudIcon Icon="@Icons.Material.Outlined.Inventory2" Size="Size.Small" Class="compare-warn muted" /> }
                                             @plan.Name
                                         </button>
-                                        <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true" aria-label="@($"Actions for {plan.Name}")">
+                                        <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true" AriaLabel="@($"Actions for {plan.Name}")">
                                             <MudMenuItem Icon="@Icons.Material.Outlined.OpenInNew" OnClick="() => Select(plan)">Open</MudMenuItem>
                                             <MudMenuItem Icon="@Icons.Material.Outlined.ContentCopy" OnClick="() => Duplicate(plan)">Copy</MudMenuItem>
                                             @if (plan.IsArchived)
@@ -265,7 +265,7 @@ else
                 @foreach (var plan in Plans.Archived)
                 {
                     <div class="archived-row @(plan == _plan ? "active" : "")" @key="plan.Id">
-                        <div class="scn-main" @onclick="() => Select(plan)">
+                        <div class="scn-main pressable" role="button" tabindex="0" @onclick="() => Select(plan)">
                             <div class="task-title">@plan.Name</div>
                             <div class="task-meta">
                                 <span class="@(plan.LeftOver < 0 ? "neg" : "")">@Signed(plan.LeftOver) left</span>

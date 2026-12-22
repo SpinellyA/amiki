@@ -12,7 +12,7 @@
             <MudNumericField T="decimal" @bind-Value="Item.Amount" Label="Amount" Variant="Variant.Outlined"
                              Adornment="Adornment.Start" AdornmentText="₱" Min="0" Format="#,0.##" HideSpinButtons="true" AutoFocus="true" />
             <MudTextField T="string" @bind-Value="Item.Note" Label="Note" Variant="Variant.Outlined" />
-            <MudStack Row="true" Spacing="3">
+            <MudStack Row="true" Spacing="3" Class="dialog-pair">
                 <MudSelect T="string" @bind-Value="Item.Category" Label="Category" Variant="Variant.Outlined">
                     @foreach (var c in Choices())
                     {

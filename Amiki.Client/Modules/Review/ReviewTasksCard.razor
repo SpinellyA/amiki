@@ -12,7 +12,7 @@
     <ReviewList Title="Done this week" Empty="Nothing ticked off this week." Count="Summary.TasksDone.Count">
         @foreach (var task in Summary.TasksDone.Take(Shown))
         {
-            <div class="review-line link done" @onclick="() => Actions.EditAsync(task)">
+            <div class="review-line link done pressable" role="button" tabindex="0" @onclick="() => Actions.EditAsync(task)">
                 <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" />
                 <span class="review-line-text">@task.Title</span>
                 <span class="muted">@task.CompletedAt!.Value.ToString("ddd")</span>
@@ -25,7 +25,7 @@
         <ReviewList Title="Overdue now" Count="Summary.Overdue.Count" Danger="true">
             @foreach (var task in Summary.Overdue.Take(Shown))
             {
-                <div class="review-line link" @onclick="() => Actions.EditAsync(task)">
+                <div class="review-line link pressable" role="button" tabindex="0" @onclick="() => Actions.EditAsync(task)">
                     <MudIcon Icon="@Icons.Material.Outlined.Event" Size="Size.Small" />
                     <span class="review-line-text">@task.Title</span>
                     <span class="overdue">@TaskFormat.Due(task.Due!.Value)</span>
@@ -37,7 +37,7 @@
     <ReviewList Title="Due next week" Empty="Nothing due next week yet." Count="Summary.DueNextWeek.Count">
         @foreach (var task in Summary.DueNextWeek.Take(Shown))
         {
-            <div class="review-line link" @onclick="() => Actions.EditAsync(task)">
+            <div class="review-line link pressable" role="button" tabindex="0" @onclick="() => Actions.EditAsync(task)">
                 <MudIcon Icon="@Icons.Material.Outlined.Event" Size="Size.Small" />
                 <span class="review-line-text">@task.Title</span>
                 <span class="muted">@task.Due!.Value.ToString("ddd")</span>

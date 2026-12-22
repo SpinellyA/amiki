@@ -6,8 +6,8 @@ public static class AssistantModule
 {
     public static readonly IReadOnlyList<Amiki.Components.ViewSwitch.View> Views =
     [
-        new("Chat", Icons.Material.Outlined.Forum, "amiki"),
-        new("Settings", Icons.Material.Outlined.Tune, "amiki/settings"),
+        new("Chat", "amiki"),
+        new("Settings", "amiki/settings"),
     ];
 
     public static IServiceCollection AddAssistantModule(this IServiceCollection services)

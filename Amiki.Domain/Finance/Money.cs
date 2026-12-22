@@ -7,7 +7,7 @@ public static class Money
     public static string Format(decimal value) =>
         "₱" + Math.Abs(value).ToString("#,0.##", CultureInfo.InvariantCulture);
 
-    public static string Signed(decimal value) => (value < 0 ? "−" : "+") + Format(value);
+    public static string Signed(decimal value) => (value < 0 ? "−" : value > 0 ? "+" : "") + Format(value);
 
     /// <summary>₱12.4K style for tight spaces like chart labels. Negative values get a leading −.</summary>
     public static string Compact(decimal value)

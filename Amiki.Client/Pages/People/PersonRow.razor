@@ -24,7 +24,7 @@
             <MudIconButton Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" aria-label="@($"Set up {Person.Label}'s Amiki")"
                            title="Key and personality" OnClick="() => OnSetUp.InvokeAsync(Person)" />
             <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
-                     aria-label="@($"More for {Person.Label}")">
+                     AriaLabel="@($"More for {Person.Label}")">
                 <MudMenuItem Icon="@(Person.Enabled ? Icons.Material.Outlined.Block : Icons.Material.Outlined.CheckCircle)"
                              OnClick="() => OnEnabled.InvokeAsync(Person)">@(Person.Enabled ? "Stop their sign-in" : "Let them sign in again")</MudMenuItem>
                 <MudMenuItem Icon="@Icons.Material.Outlined.DeleteForever" IconColor="Color.Error" OnClick="() => OnRemove.InvokeAsync(Person)">Remove them and their data</MudMenuItem>

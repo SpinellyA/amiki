@@ -9,12 +9,12 @@
     <span class="idea-row-status" title="@IdeaStatusLook.Name(Item.Status)">
         <MudIcon Icon="@IdeaStatusLook.Icon(Item.Status)" Size="Size.Small" />
     </span>
-    <div class="idea-row-main" @onclick="() => Actions.EditAsync(Item)">
+    <div class="idea-row-main pressable" role="button" tabindex="0" @onclick="() => Actions.EditAsync(Item)">
         <div class="idea-row-text" title="@Item.Text">@Item.Text</div>
         <div class="task-meta">
             @foreach (var tag in Item.Tags)
             {
-                <span class="idea-tag" @onclick="() => OnTagClick.InvokeAsync(tag)" @onclick:stopPropagation="true">#@tag</span>
+                <button type="button" class="idea-tag" @onclick="() => OnTagClick.InvokeAsync(tag)" @onclick:stopPropagation="true">#@tag</button>
             }
             @if (Linked.Count > 0)
             {

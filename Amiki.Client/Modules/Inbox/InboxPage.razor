@@ -7,7 +7,7 @@
 
 <div class="page-head">
     <div>
-        <MudText Typo="Typo.h4">Inbox</MudText>
+        <MudText Typo="Typo.h4" HtmlTag="h1">Inbox</MudText>
         <MudText Typo="Typo.body2" Class="muted">
             @(Store.All.Count == 0 ? "All sorted." : $"{Store.All.Count} to sort")
         </MudText>
@@ -17,7 +17,11 @@
 <CaptureField AutoFocus="true" />
 <div class="quick-hint">
     <span>Make it a task and <code>#project</code> <code>!high</code> <code>@@fri</code> carry over.</span>
-    @if (Suggestions.Enabled && Store.All.Count > 0)
+    @if (Suggestions.Busy)
+    {
+        <span class="suggestion-hint" role="status"><MudIcon Icon="@Icons.Material.Outlined.AutoAwesome" Size="Size.Small" /> Reading your notes…</span>
+    }
+    else if (Suggestions.Enabled && Store.All.Count > 0)
     {
         <span class="suggestion-hint"><MudIcon Icon="@Icons.Material.Outlined.AutoAwesome" Size="Size.Small" /> Suggestions by Gemini: tap ✓ to accept.</span>
     }
@@ -41,7 +45,7 @@
         <MudPaper Outlined="true" Class="task-list">
             @foreach (var item in day)
             {
-                <InboxRow @key="item.Id" Item="item" Suggestion="Suggestions.For(item)" Thinking="Suggestions.Busy" />
+                <InboxRow @key="item.Id" Item="item" Suggestion="Suggestions.For(item)" TimeOnly="true" />
             }
         </MudPaper>
     </div>

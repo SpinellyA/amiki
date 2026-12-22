@@ -1,7 +1,7 @@
 @* The "⋯" menu for an idea, shared by every layout: edit, make a task, move, archive, delete. *@
 @inject IdeaActions Actions
 
-<MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Size="Size.Small" Dense="true" aria-label="Idea actions">
+<MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Size="Size.Small" Dense="true" AriaLabel="Idea actions">
     <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => Actions.EditAsync(Item)">Edit</MudMenuItem>
     <MudMenuItem Icon="@Icons.Material.Outlined.TaskAlt" OnClick="() => Actions.MakeTaskAsync(Item)">Make a task from this</MudMenuItem>
     <MudDivider />

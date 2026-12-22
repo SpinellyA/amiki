@@ -4,7 +4,7 @@
     <span class="tx-icon @(Item.Kind == TxKind.Income ? "income" : "")">
         <MudIcon Icon="@Categories.IconOf(Item.Category, Item.Kind)" Size="Size.Small" />
     </span>
-    <div class="task-main" @onclick="() => OnEdit.InvokeAsync(Item)">
+    <div class="task-main pressable" role="button" tabindex="0" @onclick="() => OnEdit.InvokeAsync(Item)">
         <div class="task-title">@Item.Note</div>
         <div class="task-meta"><span>@Item.Category</span><span>@Item.Account</span></div>
     </div>

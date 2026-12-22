@@ -19,14 +19,14 @@
                     }
                 </MudSelect>
             </div>
-            <MudStack Row="true" Spacing="3">
+            <MudStack Row="true" Spacing="3" Class="dialog-pair">
                 <MudNumericField T="decimal" @bind-Value="Item.Amount" Immediate="true" Label="Amount" Variant="Variant.Outlined"
                                  Adornment="Adornment.Start" AdornmentText="₱" Min="0" HideSpinButtons="true" Format="#,0.##" AutoFocus="true" />
                 <MudNumericField T="decimal" @bind-Value="Item.Fee" Immediate="true" Label="Fee (optional)" Variant="Variant.Outlined"
                                  Adornment="Adornment.Start" AdornmentText="₱" Min="0" HideSpinButtons="true" Format="#,0.##"
                                  HelperText="e.g. ₱15 InstaPay" />
             </MudStack>
-            <MudStack Row="true" Spacing="3">
+            <MudStack Row="true" Spacing="3" Class="dialog-pair">
                 <MudDatePicker @bind-Date="Date" Label="Date" Variant="Variant.Outlined" DateFormat="ddd, MMM d" />
                 <MudTextField T="string" @bind-Value="Item.Note" Label="Note (optional)" Variant="Variant.Outlined" />
             </MudStack>

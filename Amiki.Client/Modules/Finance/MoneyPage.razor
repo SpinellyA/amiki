@@ -8,7 +8,7 @@
 
 <div class="page-head">
     <div>
-        <MudText Typo="Typo.body2" Class="muted">Total balance</MudText>
+        <MudText Typo="Typo.body2" HtmlTag="h1" Class="muted">Total balance</MudText>
         <div class="hero-figure">@Signed(Store.TotalBalance)</div>
     </div>
     <div class="head-actions">
@@ -26,7 +26,7 @@
         var last = Store.LastCheck(account.Name);
         <MudMenu AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="account-menu">
             <ActivatorContent>
-                <MudPaper Outlined="true" Class="account-card" role="button" aria-label="@($"{account.Name} options")">
+                <MudPaper Outlined="true" Class="account-card pressable" role="button" tabindex="0" aria-haspopup="menu">
                     <span class="stat-label">@account.Name</span>
                     <span class="account-value @(Store.Balance(account.Name) < 0 ? "neg" : "")">@Signed(Store.Balance(account.Name))</span>
                     <span class="account-check">
@@ -36,7 +36,7 @@
                         }
                         else
                         {
-                            <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" /> @($"checked {When.Day(last.CheckedAt).ToLowerInvariant()}")
+                            <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" /> @($"checked {When.InSentence(last.CheckedAt)}")
                         }
                     </span>
                 </MudPaper>

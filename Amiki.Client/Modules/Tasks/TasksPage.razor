@@ -7,7 +7,7 @@
 
 <div class="page-head">
     <div>
-        <MudText Typo="Typo.h4">Tasks</MudText>
+        <MudText Typo="Typo.h4" HtmlTag="h1">Tasks</MudText>
         <MudText Typo="Typo.body2" Class="muted">@Store.All.Count(t => !t.IsDone) open · @Store.All.Count(t => t.IsOverdue) overdue</MudText>
     </div>
     <div class="head-actions">

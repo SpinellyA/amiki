@@ -6,10 +6,10 @@ public static class FinanceModule
 {
     public static readonly IReadOnlyList<Amiki.Components.ViewSwitch.View> Views =
     [
-        new("Overview", Icons.Material.Outlined.AccountBalanceWallet, "money"),
-        new("What if", Icons.Material.Outlined.ShowChart, "money/plan"),
-        new("History", Icons.Material.Outlined.History, "money/history"),
-        new("Categories", Icons.Material.Outlined.Category, "money/categories"),
+        new("Overview", "money"),
+        new("What if", "money/plan"),
+        new("History", "money/history"),
+        new("Categories", "money/categories"),
     ];
 
     public static IServiceCollection AddFinanceModule(this IServiceCollection services)

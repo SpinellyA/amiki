@@ -14,7 +14,7 @@
     {
         <span class="idea-status"><MudIcon Icon="@IdeaStatusLook.Icon(Item.Status)" Size="Size.Small" /> @IdeaStatusLook.Name(Item.Status)</span>
     }
-    <div class="idea-text" title="@(IsDone ? Item.Text : null)" @onclick="() => Actions.EditAsync(Item)">@Item.Text</div>
+    <div class="idea-text pressable" role="button" tabindex="0" title="@(IsDone ? Item.Text : null)" @onclick="() => Actions.EditAsync(Item)">@Item.Text</div>
 
     @if (Linked.Count > 0 && IsDone)
     {
@@ -29,8 +29,8 @@
             {
                 <div class="idea-task @(task.IsDone ? "done" : "")">
                     <MudCheckBox T="bool" Value="task.IsDone" ValueChanged="_ => TaskActions.Toggle(task)" Size="Size.Small"
-                                 Color="Color.Primary" aria-label="@($"Done: {task.Title}")" />
-                    <span class="idea-task-title" @onclick="() => TaskActions.EditAsync(task)">@task.Title</span>
+                                 Color="Color.Primary" AriaLabel="@($"Done: {task.Title}")" />
+                    <span class="idea-task-title pressable" role="button" tabindex="0" @onclick="() => TaskActions.EditAsync(task)">@task.Title</span>
                 </div>
             }
         </div>
@@ -39,7 +39,7 @@
     <div class="idea-foot">
         @foreach (var tag in Item.Tags)
         {
-            <span class="idea-tag" @onclick="() => OnTagClick.InvokeAsync(tag)">#@tag</span>
+            <button type="button" class="idea-tag" @onclick="() => OnTagClick.InvokeAsync(tag)">#@tag</button>
         }
         <MudSpacer />
         <span class="muted">@IdeaDates.Label(Item)</span>

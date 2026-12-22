@@ -17,6 +17,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="css/app.css" />
+    <script>
+        // The theme you picked on this device (saved by MainLayout), so the loading screen matches it.
+        try {
+            if (localStorage.getItem('amiki.theme') === 'Light') {
+                document.documentElement.classList.add('boot-light');
+                document.querySelector('meta[name="theme-color"]').content = '#F6F7FB';
+            }
+        } catch { /* storage blocked: stay dark */ }
+    </script>
 </head>
 
 <body>
@@ -44,6 +53,13 @@
     <script>
         // Firefox won't start an HTML5 drag unless dataTransfer has data; Blazor can't set it.
         document.addEventListener('dragstart', e => e.dataTransfer?.setData('text/plain', ''));
+
+        // Rows marked "pressable" act like buttons: Enter or Space does what a click does.
+        document.addEventListener('keydown', e => {
+            if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList?.contains('pressable')) return;
+            e.preventDefault();
+            e.target.click();
+        });
 
         window.amiki = {
             // Tells .NET when the tab comes back into view, so data captured elsewhere shows up.

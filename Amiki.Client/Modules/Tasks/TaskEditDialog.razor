@@ -5,7 +5,7 @@
         <MudStack Spacing="3">
             <MudTextField @bind-Value="Item.Title" Label="Title" Variant="Variant.Outlined" AutoFocus="true" Required="true" />
             <MudTextField @bind-Value="Item.Notes" Label="Notes" Variant="Variant.Outlined" Lines="3" />
-            <MudStack Row="true" Spacing="3">
+            <MudStack Row="true" Spacing="3" Class="dialog-pair">
                 <MudAutocomplete T="string" @bind-Value="Item.Project" Label="Project" Variant="Variant.Outlined"
                                  SearchFunc="SearchProjects" CoerceValue="true" Clearable="true"
                                  AdornmentIcon="@Icons.Material.Outlined.Tag" Adornment="Adornment.Start" />

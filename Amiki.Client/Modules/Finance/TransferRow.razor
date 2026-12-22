@@ -2,7 +2,7 @@
     <span class="tx-icon transfer">
         <MudIcon Icon="@Icons.Material.Filled.SwapHoriz" Size="Size.Small" />
     </span>
-    <div class="task-main" @onclick="() => OnEdit.InvokeAsync(Item)">
+    <div class="task-main pressable" role="button" tabindex="0" @onclick="() => OnEdit.InvokeAsync(Item)">
         <div class="task-title">@Item.From → @Item.To</div>
         <div class="task-meta">
             <span>Moved</span>

@@ -6,8 +6,8 @@ public static class TasksModule
 {
     public static readonly IReadOnlyList<Amiki.Components.ViewSwitch.View> Views =
     [
-        new("List", Icons.Material.Outlined.ViewList, "tasks"),
-        new("Calendar", Icons.Material.Outlined.CalendarMonth, "tasks/calendar"),
+        new("List", "tasks"),
+        new("Calendar", "tasks/calendar"),
     ];
 
     public static IServiceCollection AddTasksModule(this IServiceCollection services)

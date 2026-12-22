@@ -1,5 +1,11 @@
-﻿@page "/not-found"
+@page "/not-found"
 @layout MainLayout
 
-<h3>Not Found</h3>
-<p>Sorry, the content you are looking for does not exist.</p>
+<PageTitle>Page not found · Amiki</PageTitle>
+
+<div class="empty">
+    <MudIcon Icon="@Icons.Material.Outlined.SearchOff" Size="Size.Large" />
+    <MudText Typo="Typo.h5" HtmlTag="h1">There's no page here</MudText>
+    <MudText Typo="Typo.body2">The link may be old, or the address has a typo.</MudText>
+    <MudButton Href="" Variant="Variant.Filled" Color="Color.Primary" Class="mt-2">Go to the dashboard</MudButton>
+</div>

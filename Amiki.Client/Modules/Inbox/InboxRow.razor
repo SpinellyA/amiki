@@ -3,16 +3,12 @@
 <div class="inbox-row">
     <div class="inbox-main">
         <div class="inbox-text">@Item.Text</div>
-        <div class="task-meta"><span>@When.Short(Item.CapturedAt)</span></div>
+        <div class="task-meta"><span>@(TimeOnly ? Item.CapturedAt.ToString("h:mm tt") : When.Short(Item.CapturedAt))</span></div>
         @* "Not sure" shows nothing: the buttons on the right already cover sorting it yourself. *@
         @if (Suggestion is { Kind: not TriageKind.Unsure } suggestion)
         {
             <SuggestionChip Suggestion="suggestion" OnAccept="() => Triage.Accept(Item, suggestion)"
                             OnAdjust="() => Triage.AdjustAsync(Item, suggestion)" />
-        }
-        else if (Thinking)
-        {
-            <div class="suggestion thinking"><MudIcon Icon="@Icons.Material.Outlined.AutoAwesome" Size="Size.Small" /> Thinking…</div>
         }
     </div>
     <div class="inbox-actions">
@@ -37,6 +33,6 @@
     /// <summary>Amiki's guess for this note, if there is one.</summary>
     [Parameter] public TriageSuggestion? Suggestion { get; set; }
 
-    /// <summary>A guess is on its way.</summary>
-    [Parameter] public bool Thinking { get; set; }
+    /// <summary>The list already groups notes by day, so the row shows only the time.</summary>
+    [Parameter] public bool TimeOnly { get; set; }
 }

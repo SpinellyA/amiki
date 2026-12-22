@@ -2,9 +2,10 @@
 
 <div class="task-row @(Item.IsDone ? "done" : "")">
     <MudCheckBox T="bool" Value="Item.IsDone" ValueChanged="_ => Actions.Toggle(Item)"
-                 Color="Color.Primary" UncheckedColor="TaskFormat.PriorityColor(Item.Priority)" Size="Size.Small" />
+                 Color="Color.Primary" UncheckedColor="TaskFormat.PriorityColor(Item.Priority)" Size="Size.Small"
+                 AriaLabel="@($"Done: {Item.Title}")" />
 
-    <div class="task-main" @onclick="() => OnEdit.InvokeAsync(Item)">
+    <div class="task-main pressable" role="button" tabindex="0" @onclick="() => OnEdit.InvokeAsync(Item)">
         <div class="task-title">@Item.Title</div>
         @if (Item.Due is not null || Item.Project is not null || !string.IsNullOrWhiteSpace(Item.Notes) || Item.IdeaId is not null)
         {

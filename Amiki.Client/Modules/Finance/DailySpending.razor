@@ -3,6 +3,12 @@
     its exact value. A month labels only its biggest day; a week has room to label every day.
 *@
 
+@if (_peakValue == 0)
+{
+    <MudText Typo="Typo.body2" Class="muted">No spending in @Period.Name.</MudText>
+    return;
+}
+
 <div class="@($"day-cols{(IsWeek ? " week" : "")}")" role="img"
      aria-label="@($"Daily spending, {Period.Label}. Biggest day {_peak:MMM d}, {Money.Format(_peakValue)}.")">
     @foreach (var (day, amount) in _days)

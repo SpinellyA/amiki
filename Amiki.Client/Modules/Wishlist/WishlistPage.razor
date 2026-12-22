@@ -10,7 +10,7 @@
 
 <div class="page-head">
     <div>
-        <MudText Typo="Typo.h4">Wishlist</MudText>
+        <MudText Typo="Typo.h4" HtmlTag="h1">Wishlist</MudText>
         <MudText Typo="Typo.body2" Class="muted">Things you'd like to buy, against the money you've set aside for them.</MudText>
     </div>
     <div class="head-actions">
@@ -75,7 +75,7 @@ else
         if (items.Count == 0) continue;
         var closed = status is WishStatus.Bought or WishStatus.Skipped;
         <MudPaper Outlined="true" Class="widget wish-section">
-            <div class="widget-head" role="@(closed ? "button" : null)" @onclick="() => Toggle(status, closed)">
+            <div class="widget-head @(closed ? "pressable" : "")" role="@(closed ? "button" : null)" tabindex="@(closed ? "0" : null)" aria-expanded="@(closed ? (IsShown(status) ? "true" : "false") : null)" @onclick="() => Toggle(status, closed)">
                 <MudIcon Icon="@WishStatusLook.Icon(status)" Size="Size.Small" />
                 <span>@WishStatusLook.Name(status)</span>
                 <span class="muted wish-count">@items.Count · @Amiki.Domain.Finance.Money.Format(items.Sum(i => i.Price))</span>

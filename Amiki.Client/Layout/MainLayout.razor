@@ -8,8 +8,9 @@
 @inject Viewing Viewing
 @inject PeopleClient People
 @inject IDialogService Dialogs
+@inject DevicePreferences Preferences
 
-<MudThemeProvider Theme="_theme" @bind-IsDarkMode="_dark" />
+<MudThemeProvider Theme="_theme" IsDarkMode="IsDark" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
@@ -35,23 +36,26 @@ else
         <MudAppBar Elevation="0" Dense="true" Class="appbar">
             <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
                            aria-label="Toggle navigation" OnClick="() => _drawerOpen = !_drawerOpen" />
-            <span class="brand">amiki</span>
+            <a href="" class="brand" title="Dashboard">amiki</a>
             @if (Viewing.IsViewing)
             {
                 <span class="brand-whose">@Viewing.Label</span>
             }
             <MudSpacer />
-            <span class="appbar-date">@DateTime.Today.ToString("dddd, MMMM d")</span>
+            @if (!OnDashboard)
+            {
+                <span class="appbar-date">@DateTime.Today.ToString("dddd, MMMM d")</span>
+            }
             @if (_state == LoadState.Ready)
             {
                 <SyncStatus />
             }
-            <MudIconButton Icon="@(_dark ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
-                           Color="Color.Inherit" aria-label="Toggle dark mode" OnClick="() => _dark = !_dark" />
+            <MudIconButton Icon="@(IsDark ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
+                           Color="Color.Inherit" aria-label="@(IsDark ? "Switch to light mode" : "Switch to dark mode")" OnClick="ToggleTheme" />
             @if (Session.Current is { SignInEnabled: true } me)
             {
                 <MudMenu Icon="@Icons.Material.Outlined.AccountCircle" Color="Color.Inherit" AnchorOrigin="Origin.BottomRight"
-                         TransformOrigin="Origin.TopRight" aria-label="Account">
+                         TransformOrigin="Origin.TopRight" AriaLabel="Account">
                     <div class="account-head">
                         <div class="task-title">@me.Name</div>
                         <div class="muted account-email">@me.Email</div>
@@ -142,6 +146,7 @@ else
 
     protected override Task OnInitializedAsync()
     {
+        _mode = Preferences.Get(ThemeKey, ThemeMode.Dark);
         Sync.StatusChanged += OnSyncStatusChanged;
         return LoadAsync();
     }
@@ -190,13 +195,30 @@ else
     }
 
     private bool _drawerOpen = true;
-    private bool _dark = true;
+    private const string ThemeKey = "theme";
+    private ThemeMode _mode = ThemeMode.Dark;
+
+    private bool IsDark => _mode == ThemeMode.Dark;
+
+    // The dashboard shows the date in its own header.
+    private bool OnDashboard => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Length == 0;
+
+    private void ToggleTheme()
+    {
+        _mode = IsDark ? ThemeMode.Light : ThemeMode.Dark;
+        Preferences.Set(ThemeKey, _mode);
+    }
 
     private readonly MudTheme _theme = new()
     {
         PaletteLight = new PaletteLight
         {
             Primary = "#5B4BDB",
+            // Dark enough to read as text on white; MudBlazor's defaults are meant for fills.
+            Success = "#1A7F4B",
+            Warning = "#9A5700",
+            Error = "#C92A2A",
+            Info = "#1769AA",
             Background = "#F6F7FB",
             Surface = "#FFFFFF",
             AppbarBackground = "#F6F7FB",
@@ -209,6 +231,7 @@ else
         PaletteDark = new PaletteDark
         {
             Primary = "#8E80FF",
+            PrimaryContrastText = "#0E1014",
             Background = "#0E1014",
             Surface = "#15181E",
             AppbarBackground = "#0E1014",

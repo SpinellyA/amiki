@@ -22,4 +22,13 @@ public static class When
         < 7 => date.ToString("dddd"),
         _ => date.ToString("dddd, MMM d"),
     };
+
+    /// <summary>A past day as it reads mid-sentence: "checked yesterday", "bought on Sep 26".</summary>
+    public static string InSentence(DateTime date) => (DateTime.Today - date.Date).Days switch
+    {
+        0 => "today",
+        1 => "yesterday",
+        < 7 => $"on {date:dddd}",
+        _ => $"on {date:MMM d}",
+    };
 }

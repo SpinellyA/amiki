@@ -51,7 +51,7 @@
         }
         else if (Item.BoughtAt is { } bought)
         {
-            <div class="muted wish-note">Bought @When.Day(bought).ToLowerInvariant()@(Item.TransactionId is null ? "" : " · logged in Money")</div>
+            <div class="muted wish-note">Bought @When.InSentence(bought)@(Item.TransactionId is null ? "" : " · logged in Money")</div>
         }
     </div>
     <div class="wish-price">
@@ -68,7 +68,7 @@
                        OnClick="() => Actions.BuyAsync(Item)">Bought it</MudButton>
         }
         <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
-                 aria-label="@($"More for {Item.Name}")">
+                 AriaLabel="@($"More for {Item.Name}")">
             @if (Item.IsOpen)
             {
                 <MudMenuItem Icon="@Icons.Material.Outlined.Savings" OnClick="() => Actions.PutTowardAsync(Item)">Put money toward it</MudMenuItem>

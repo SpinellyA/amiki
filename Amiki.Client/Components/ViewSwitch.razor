@@ -5,14 +5,12 @@
                 Color="Color.Primary" Size="Size.Small" Outlined="true" Class="view-switch">
     @foreach (var view in Views)
     {
-        <MudToggleItem Value="view.Href">
-            <MudIcon Icon="@view.Icon" Size="Size.Small" Class="mr-1" /> @view.Label
-        </MudToggleItem>
+        <MudToggleItem Value="view.Href">@view.Label</MudToggleItem>
     }
 </MudToggleGroup>
 
 @code {
-    public sealed record View(string Label, string Icon, string Href);
+    public sealed record View(string Label, string Href);
 
     [Parameter, EditorRequired] public IReadOnlyList<View> Views { get; set; } = [];
 

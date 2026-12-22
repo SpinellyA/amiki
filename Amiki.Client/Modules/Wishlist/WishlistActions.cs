@@ -105,7 +105,7 @@ public sealed class WishlistActions(WishlistStore store, FinanceStore finance, F
     {
         if (store.Get(item.Id) is not { IsOpen: true } current) return;
         if (current.IsFreshWant(DateTime.Now) && await dialogs.ShowMessageBoxAsync("Buy it already?",
-                $"You added “{current.Name}” to Want {Amiki.Components.When.Short(current.CreatedAt).ToLowerInvariant()}. Waiting a few days is a good way to be sure you still want it.",
+                $"You added “{current.Name}” to Want {Amiki.Components.When.InSentence(current.CreatedAt)}. Waiting a few days is a good way to be sure you still want it.",
                 yesText: "Yes, I bought it", cancelText: "Not yet") != true)
             return;
 

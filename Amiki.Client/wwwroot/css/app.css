@@ -13,6 +13,21 @@
     font-size: 1.05rem;
     letter-spacing: 0.02em;
     margin-left: 0.5rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Focus lands on the page title after navigating, for screen readers; it isn't a control. */
+h1:focus { outline: none; }
+
+.pressable { cursor: pointer; }
+
+.pressable:focus-visible,
+.brand:focus-visible,
+.idea-tag:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
 }
 
 .brand::before {
@@ -59,10 +74,13 @@
     padding: 0 0.5rem;
 }
 
+/* The bottom padding lets the last row scroll clear of the floating + button. */
 .page {
     padding-top: 2rem;
-    padding-bottom: 4rem;
+    padding-bottom: 7rem;
 }
+
+.page:has(.chat) { padding-bottom: 4rem; }
 
 @media (max-width: 599px) {
     .page { padding-left: 16px; padding-right: 16px; padding-top: 1.25rem; }
@@ -72,9 +90,13 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
     margin-bottom: 1.5rem;
 }
+
+/* The title keeps a readable width; when the actions don't fit beside it, they go below. */
+.page-head > div:first-child { flex: 1 1 12rem; }
 
 .page-head .mud-typography-h4 {
     font-weight: 700;
@@ -276,6 +298,8 @@ button.sync-status {
 }
 
 @media (max-width: 599px) {
+    .toolbar > .mud-chipset { flex: 1 1 100%; }
+    .toolbar > .flex-grow-1:empty { display: none; }
     .toolbar-field { flex: 1 1 8rem; }
 }
 
@@ -399,18 +423,45 @@ button.sync-status {
     align-items: center;
     gap: 0.75rem;
     flex-wrap: wrap;
-    justify-content: flex-end;
 }
+
+/* Segmented controls: each option is as wide as its own label, instead of all sharing the
+   width equally and cutting off the long ones. */
+.mud-toggle-item { padding-inline: 0.65rem !important; }
+
+.view-switch, .period-switch, .category-kind, .idea-layouts, .pomo-phases {
+    display: inline-flex !important;
+    width: auto !important;
+    max-width: 100%;
+}
+
+.view-switch .mud-toggle-item,
+.period-switch .mud-toggle-item,
+.category-kind .mud-toggle-item,
+.idea-layouts .mud-toggle-item,
+.pomo-phases .mud-toggle-item {
+    flex: 1 0 auto;
+    white-space: nowrap;
+}
+
+/* "0 / 2000" stays on one line however long the help text beside it is. */
+.mud-input-helper-text .ms-auto { flex-shrink: 0; padding-left: 0.75rem; white-space: nowrap; }
 
 /* Phones: the title goes on top and the actions get the full width under it, page tabs on a
    row of their own, instead of everything squeezing into a narrow column beside the title. */
 @media (max-width: 599px) {
-    .page-head { flex-direction: column; align-items: stretch; gap: 0.75rem; }
+    .page-head { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0.75rem; }
+    .page-head > div:first-child { flex: none; }
     .head-actions { justify-content: stretch; gap: 0.5rem; }
     .head-actions > * { flex: 1 1 auto; }
     .head-actions > .view-switch { flex-basis: 100%; }
-    .view-switch .mud-toggle-item { flex: 1 1 0; min-width: 0; padding-inline: 0.25rem; font-size: 0.75rem; }
-    .view-switch .mud-icon-root { display: none; }
+    .view-switch .mud-toggle-item { flex: 1 1 auto; min-width: 0; padding-inline: 0.25rem !important; font-size: 0.75rem; }
+}
+
+/* Dialogs: two fields side by side, one above the other on phones where half a field can't
+   show a date or an account name. */
+@media (max-width: 599px) {
+    .dialog-pair { flex-direction: column !important; }
 }
 
 /* ---------- Inbox & Ideas ---------- */
@@ -439,6 +490,14 @@ button.sync-status {
 .inbox-actions {
     display: flex;
     flex-shrink: 0;
+}
+
+/* Phones: Amiki's suggestion gets the full width under the note and its buttons. */
+@media (max-width: 599px) {
+    .inbox-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.5rem; row-gap: 0; }
+    .inbox-main { display: contents; }
+    .inbox-actions { grid-column: 2; grid-row: 1 / span 2; }
+    .inbox-main > .suggestion { grid-column: 1 / -1; justify-self: start; }
 }
 
 /* Chat with Amiki */
@@ -676,19 +735,13 @@ button.sync-status {
 .suggestion.expense { --suggestion: var(--mud-palette-error); }
 .suggestion.income { --suggestion: var(--mud-palette-success); }
 
-.suggestion.unsure, .suggestion.thinking {
+.suggestion.unsure {
     --suggestion: var(--mud-palette-text-secondary);
     padding-right: 0.6rem;
     color: var(--mud-palette-text-secondary);
 }
 
-.suggestion.thinking { animation: suggestion-pulse 1.2s ease-in-out infinite; }
-
 @keyframes suggestion-pulse { 50% { opacity: 0.5; } }
-
-@media (prefers-reduced-motion: reduce) {
-    .suggestion.thinking { animation: none; }
-}
 
 .suggestion-icon { color: var(--suggestion); flex-shrink: 0; }
 
@@ -750,7 +803,7 @@ button.sync-status {
 
 @media (max-width: 599px) {
     .idea-column-switch { display: flex !important; width: 100%; margin-bottom: 0.75rem; }
-    .idea-column-switch .mud-toggle-item { flex: 1 1 0; min-width: 0; padding-inline: 0.25rem; font-size: 0.75rem; }
+    .idea-column-switch .mud-toggle-item { flex: 1 1 0; min-width: 0; padding-inline: 0.25rem !important; font-size: 0.75rem; }
     .idea-board { grid-template-columns: minmax(0, 1fr); }
     .idea-column:not(.phone-shown) { display: none; }
     .idea-column-head { display: none; }
@@ -906,6 +959,10 @@ button.sync-status {
 }
 
 .idea-tag {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
     color: var(--mud-palette-primary);
     cursor: pointer;
 }
@@ -923,7 +980,7 @@ button.sync-status {
 
 .accounts {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
     gap: 0.75rem;
     margin-bottom: 1rem;
 }
@@ -942,7 +999,7 @@ button.sync-status {
 
 @media (max-width: 599px) {
     .hero-figure { font-size: 2.5rem; }
-    .accounts { gap: 0.5rem; }
+    .accounts { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
     /* Three money figures don't fit side by side at full size. */
     .stat-row { flex-wrap: wrap; gap: 0.75rem 1.5rem; }
     .stat-value { font-size: 1.4rem; }
@@ -1155,7 +1212,7 @@ button.sync-status {
 .transfer-amount { color: var(--mud-palette-text-secondary); }
 
 /* Account cards open a menu (move from / check balance). */
-.account-menu { display: block; }
+.account-menu, .account-menu > .mud-menu-activator { display: block; height: 100%; }
 .account-menu .account-card { cursor: pointer; height: 100%; }
 .account-menu .account-card:hover { border-color: var(--mud-palette-text-secondary); }
 
@@ -1163,9 +1220,10 @@ button.sync-status {
     display: inline-flex;
     align-items: center;
     gap: 0.15rem;
+    min-height: 1.2rem;
     margin-top: 0.15rem;
     font-size: 0.72rem;
-    color: var(--mud-palette-success);
+    color: var(--mud-palette-text-secondary);
 }
 
 .account-check .mud-icon-root { font-size: 0.9rem; }
@@ -1195,6 +1253,8 @@ button.sync-status {
 .category-name { font-size: 0.925rem; }
 .category-meta { font-size: 0.75rem; color: var(--mud-palette-text-secondary); }
 .category-name-field { margin-top: 0 !important; }
+/* The name is editable in place: the line under it shows when you point at it or edit it. */
+.category-name-field .mud-input-underline:not(:hover)::before { border-bottom-color: transparent !important; }
 .category-name-field input { font-size: 0.925rem; padding-top: 0.25rem; padding-bottom: 0.15rem; }
 
 .cat-icon-button {
@@ -1453,13 +1513,15 @@ button.sync-status {
 }
 
 .rc-sign.in {
-    background: color-mix(in srgb, var(--mud-palette-success) 18%, transparent);
+    background: color-mix(in srgb, var(--mud-palette-success) 6%, transparent);
     color: var(--mud-palette-success);
 }
 
-.rc-name { flex: 1; min-width: 0; }
-.rc-when { flex: 0 0 9rem; min-width: 0; }
-.rc-amount-field { flex: 0 0 9rem; min-width: 0; }
+/* Fixed widths line the columns up from row to row. MudSelect puts its Class on an inner
+   element, so its column is sized through the wrapper. */
+.rc-item .rc-name { flex: 1; min-width: 0; }
+.rc-item > .mud-select { flex: 0 0 9rem; min-width: 0; }
+.rc-item .rc-amount-field { flex: 0 0 9rem; min-width: 0; }
 
 .rc-amount-field input {
     text-align: right;
@@ -1487,9 +1549,13 @@ button.sync-status {
 }
 
 @container (max-width: 600px) {
+    .receipt-head { flex-wrap: wrap; }
+    .receipt-title { flex: 1 1 calc(100% - 3.5rem); }
+    .receipt-title input { font-size: 1rem !important; text-overflow: ellipsis; }
+    .receipt-head > .mud-button-root { order: 1; flex: 1 1 100%; }
     .rc-item { flex-wrap: wrap; padding: 0.35rem 0; }
-    .rc-name { flex: 1 1 calc(100% - 4rem); }
-    .rc-when, .rc-amount-field { flex: 1 1 40%; }
+    .rc-item .rc-name { flex: 1 1 calc(100% - 4rem); }
+    .rc-item > .mud-select, .rc-item .rc-amount-field { flex: 1 1 40%; }
     .rc-add { grid-template-columns: 1fr 1fr; }
     .rc-add > :nth-child(2) { grid-column: 1 / -1; }
 }
@@ -1688,7 +1754,7 @@ button.sync-status {
 .diary-cal { padding: 0.5rem 0.5rem 0.75rem; }
 .diary-cal .widget-head { justify-content: space-between; padding: 0 0.25rem 0.5rem; }
 .diary-month { font-weight: 700; }
-.diary-cal .cal-weekdays > div { padding: 0 0 0.3rem; text-align: center; font-size: 0.65rem; }
+.diary-cal .cal-weekdays > div { padding: 0 0 0.3rem; text-align: center; font-size: 0.7rem; }
 .diary-cal .cal-day { min-height: 2.6rem; padding: 0.15rem; align-items: center; gap: 0.1rem; }
 .diary-cal .cal-day-num { width: 1.4rem; height: 1.4rem; font-size: 0.72rem; }
 .diary-cal .cal-items { flex-direction: row; justify-content: center; }
@@ -1798,6 +1864,7 @@ button.sync-status {
 }
 
 .review-callout .mud-icon-root { color: var(--mud-palette-primary); flex-shrink: 0; }
+.review-callout .mud-button-root { flex-shrink: 0; white-space: nowrap; }
 
 .review-stats {
     display: grid;
@@ -1837,7 +1904,7 @@ button.sync-status {
     align-items: center;
     gap: 0.5rem;
     min-height: 2rem;
-    padding: 0.1rem 0.75rem 0.1rem 1rem;
+    padding: 0.3rem 0.75rem 0.3rem 1rem;
     font-size: 0.875rem;
     cursor: default;
 }
@@ -1852,9 +1919,7 @@ button.sync-status {
 .review-line-text {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .review-amount { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -2243,6 +2308,13 @@ html, body {
     background: var(--mud-palette-background, #0E1014);
 }
 
+.boot-light body, html.boot-light { background: var(--mud-palette-background, #F6F7FB); }
+.boot-light .boot { background: #F6F7FB; }
+.boot-light .boot-name { color: #1B1D23; }
+.boot-light .boot-text { color: #5F6472; }
+.boot-light .boot-bar { background: #E3E5EC; }
+.boot-light .boot-dot, .boot-light .boot-bar span { background: #5B4BDB; }
+
 /* Loading screen: the wordmark, its dot breathing like a light that's about to come on, and a
    thin line that fills as the app downloads. Fixed colors: the theme isn't loaded yet. */
 .boot {
@@ -2356,7 +2428,7 @@ html, body {
     flex-shrink: 0;
     font-weight: 600;
     background: color-mix(in srgb, var(--mud-palette-primary) 18%, transparent);
-    color: var(--mud-palette-primary);
+    color: var(--mud-palette-text-primary);
 }
 .person-main { flex: 1; min-width: 0; }
 .person-name { font-weight: 500; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
@@ -2388,7 +2460,7 @@ html, body {
 .wish-section { margin-bottom: 1rem; }
 .wish-section .widget-head[role="button"] { cursor: pointer; }
 .wish-count { font-size: 0.8rem; margin-left: 0.25rem; }
-.wish-hint { font-size: 0.8rem; }
+.wish-hint { font-size: 0.8rem; font-weight: 400; }
 .wish-row {
     display: flex;
     align-items: center;
@@ -2418,13 +2490,15 @@ html, body {
 .wish-was.down { color: var(--mud-palette-success); }
 
 @media (max-width: 600px) {
+    .wish-section .widget-head { flex-wrap: wrap; row-gap: 0.1rem; padding-bottom: 0.5rem; }
+    .wish-section .wish-hint { flex: 1 1 100%; }
     .wish-row { flex-wrap: wrap; }
     .wish-actions { width: 100%; justify-content: flex-end; }
 }
 .wish-fund { border-color: color-mix(in srgb, var(--mud-palette-primary) 45%, var(--mud-palette-lines-default)); }
 .wish-fund .stat-label { display: flex; align-items: center; justify-content: space-between; }
 .wish-fund-edit { margin: -0.5rem -0.5rem -0.5rem 0; }
-.wish-fund-start { align-self: flex-start; margin-left: -0.5rem; }
+.wish-fund-start { align-self: flex-start; margin-left: -5px; }
 .wish-widget { padding: 0.25rem 1rem 1rem; font-size: 0.9rem; }
 .wish-widget-name { font-weight: 600; margin-bottom: 0.4rem; }
 .wish-widget-meter { width: 100%; height: 6px; margin-bottom: 0.4rem; }
@@ -2509,7 +2583,7 @@ html, body {
 
 .clock-hour {
     fill: var(--mud-palette-text-secondary);
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     text-anchor: middle;
     dominant-baseline: central;
@@ -2567,8 +2641,8 @@ html, body {
 .clock-dial.compact { width: 168px; flex-shrink: 0; }
 .clock-dial.compact .clock-big { font-size: 1.1rem; }
 .clock-dial.compact .clock-big.clock-label { font-size: 0.85rem; }
-.clock-dial.compact .clock-eyebrow { font-size: 0.6rem; }
-.clock-dial.compact .clock-sub { font-size: 0.68rem; }
+.clock-dial.compact .clock-eyebrow { font-size: 0.7rem; letter-spacing: 0.04em; }
+.clock-dial.compact .clock-sub { font-size: 0.72rem; }
 .clock-dial.compact .clock-center { inset: 24%; }
 
 .block-swatch {
@@ -2669,4 +2743,27 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
     .clock-block { transition: none; }
+}
+/* ---------- Touch: controls big enough for a thumb ---------- */
+
+@media (max-width: 599px), (pointer: coarse) {
+    .mud-icon-button-size-small { min-width: 2.5rem; min-height: 2.5rem; }
+    .mud-button-text-size-small,
+    .mud-button-outlined-size-small,
+    .mud-button-filled-size-small { min-height: 2.5rem; }
+    .mud-toggle-item { min-height: 2.5rem; }
+    button.mud-chip { min-height: 2.25rem; }
+    .idea-tag { padding-block: 0.5rem; }
+    .archived-toggle, .compare-name { min-height: 2.25rem; }
+    .widget-head > a, .briefing-head > a { padding-block: 0.6rem; margin-block: -0.6rem; }
+    .rc-sign { width: 2.25rem; height: 2.25rem; }
+    .review-diary-day { min-height: 2.25rem; padding-inline: 0.65rem; }
+
+    /* Typing a number beats tapping a tiny arrow. */
+    .mud-input-numeric-spin { display: none !important; }
+
+    /* These sit inside something else, where the extra size would push the text around. */
+    .mud-input .mud-icon-button-size-small,
+    .mud-chip .mud-icon-button-size-small { min-width: 0; min-height: 0; }
+    .wish-order .mud-icon-button-size-small { min-height: 2rem; }
 }

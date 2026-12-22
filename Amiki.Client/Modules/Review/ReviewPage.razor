@@ -10,7 +10,7 @@
 
 <div class="page-head">
     <div>
-        <MudText Typo="Typo.h4">Weekly review</MudText>
+        <MudText Typo="Typo.h4" HtmlTag="h1">Weekly review</MudText>
         <MudText Typo="Typo.body2" Class="muted">@(_week.IsCurrent ? "This week" : "Week of") @_week.Label. A few minutes to look back before the next one starts.</MudText>
     </div>
     <div class="head-actions review-weeks">
@@ -28,7 +28,7 @@
         <MudIcon Icon="@Icons.Material.Outlined.Inbox" Size="Size.Small" />
         <span>@summary.InboxWaiting thing@(summary.InboxWaiting == 1 ? "" : "s") still in your Inbox from capturing on the go.</span>
         <MudSpacer />
-        <MudButton Href="inbox" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small">Triage now</MudButton>
+        <MudButton Href="inbox" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small">Sort them</MudButton>
     </div>
 }
 

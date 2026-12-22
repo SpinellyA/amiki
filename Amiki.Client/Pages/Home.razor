@@ -5,7 +5,7 @@
 
 <div class="page-head">
     <div>
-        <MudText Typo="Typo.h4">@Greeting</MudText>
+        <MudText Typo="Typo.h4" HtmlTag="h1">@Greeting</MudText>
         <MudText Typo="Typo.body2" Class="muted">@DateTime.Today.ToString("dddd, MMMM d, yyyy")</MudText>
     </div>
 </div>
@@ -22,6 +22,7 @@
 @code {
     private static string Greeting => DateTime.Now.Hour switch
     {
+        < 5 => "Good evening",
         < 12 => "Good morning",
         < 18 => "Good afternoon",
         _ => "Good evening",
