@@ -8,8 +8,8 @@ namespace Amiki.Api.Users;
 /// <summary>
 /// Works out who each /api and /auth/me request is for, before anything touches the data:
 ///   - the signed-in Google account must be an enabled person (else 401);
-///   - the owner may send "X-Amiki-View-As: {user id}" to look at someone's Amiki, which is
-///     read-only: anything but reading is refused (403).
+///   - the owner may send "X-Amiki-View-As: {user id}" to look at someone's Amiki, if the
+///     server's settings allow that person (ViewableAccounts). It's read-only: anything else is refused (403).
 /// In Development without Google sign-in, everyone is the owner, unless "X-Dev-User: {email}"
 /// picks another person (for testing; impossible once sign-in is configured).
 /// </summary>
@@ -40,7 +40,7 @@ public sealed class UserContextMiddleware(RequestDelegate next)
 
         if (http.Request.Headers.TryGetValue(ViewAsHeader, out var viewAs) && !string.IsNullOrWhiteSpace(viewAs))
         {
-            if (!user.IsOwner || !Guid.TryParse(viewAs, out var targetId) || !await signIn.ExistsAsync(targetId, http.RequestAborted))
+            if (!user.IsOwner || !Guid.TryParse(viewAs, out var targetId) || !await signIn.OwnerMayViewAsync(targetId, http.RequestAborted))
             {
                 await RefuseAsync(http, "You can't view that Amiki.");
                 return;

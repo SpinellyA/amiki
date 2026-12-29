@@ -523,6 +523,10 @@ namespace Amiki.Infrastructure.Data.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.PrimitiveCollection<string[]>("HiddenModules")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<DateTime?>("LastSignInAt")
                         .HasColumnType("timestamp without time zone");
 

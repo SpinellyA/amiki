@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Amiki.Application.People;
 
 /// <summary>Who may come in: the owner and the people they've added, while their sign-in is on.</summary>
-public sealed class SignInService(IAmikiDb db, TimeProvider time)
+public sealed class SignInService(IAmikiDb db, ViewableAccounts viewable, TimeProvider time)
 {
     /// <summary>The allowed person with that address, or null.</summary>
     public Task<AppUser?> FindAllowedAsync(string? email, CancellationToken ct)
@@ -18,7 +18,10 @@ public sealed class SignInService(IAmikiDb db, TimeProvider time)
     public Task<AppUser?> FindAllowedAsync(Guid id, CancellationToken ct) =>
         db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id && u.Enabled, ct);
 
-    public Task<bool> ExistsAsync(Guid id, CancellationToken ct) => db.Users.AnyAsync(u => u.Id == id, ct);
+    /// <summary>Whether the owner may open that person's Amiki. Their own always counts.</summary>
+    public async Task<bool> OwnerMayViewAsync(Guid id, CancellationToken ct) =>
+        id == AppUser.OwnerId
+        || (await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct) is { } person && viewable.Includes(person));
 
     /// <summary>
     /// A Google sign-in finishing. False turns the account away. An address Google itself marks as

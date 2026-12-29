@@ -11,6 +11,8 @@ public sealed class AppUser
 
     public const int MaxEmail = 320;
     public const int MaxName = 200;
+    public const int MaxHiddenModules = 50;
+    public const int MaxModuleName = 50;
 
     public Guid Id { get; init; } = Guid.NewGuid();
 
@@ -34,6 +36,9 @@ public sealed class AppUser
 
     /// <summary>When they saw the "the owner can view your data, except your diary" notice.</summary>
     public DateTime? NoticeSeenAt { get; private set; }
+
+    /// <summary>Modules they don't want to see, by address ("wishlist"). Only the view changes; the data stays.</summary>
+    public string[] HiddenModules { get; private set; } = [];
 
     public bool IsOwner => Id == OwnerId;
 
@@ -75,6 +80,9 @@ public sealed class AppUser
         GeminiKeyProtected = protectedKey;
         GeminiKeySetBy = protectedKey is null ? null : by;
     }
+
+    public void HideModules(IEnumerable<string> modules) =>
+        HiddenModules = [.. modules.Select(m => m.Trim().ToLowerInvariant()).Where(m => m.Length > 0).Distinct().Order()];
 
     public void SawNotice(DateTime now) => NoticeSeenAt ??= now;
 }

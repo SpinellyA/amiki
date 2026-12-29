@@ -17,7 +17,7 @@ public static class WishlistModule
             Section: NavSection.Track,
             Widgets: [new(typeof(WishlistWidget), 5)],
             // Listens for income on every page, to grow wishlist money.
-            Overlay: typeof(WishlistIncomeWatcher)));
+            Background: typeof(WishlistIncomeWatcher)));
         return services;
     }
 }

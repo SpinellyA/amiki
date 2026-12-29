@@ -20,6 +20,9 @@ public sealed class Session(Api api, NavigationManager nav)
 
     public SessionInfo? Current { get; private set; }
 
+    /// <summary>Something about you changed, here or on another device (heard when the server answers).</summary>
+    public event Action? Changed;
+
     /// <summary>Null when not signed in (or signed in with an account that isn't allowed).</summary>
     public async Task<SessionInfo?> LoadAsync()
     {
@@ -52,9 +55,19 @@ public sealed class Session(Api api, NavigationManager nav)
     /// <summary>They've read the "what the owner can see" notice; don't show it again on this device.</summary>
     public void NoticeSeen()
     {
-        if (Current is null) return;
-        Current = Current with { NoticePending = false };
-        api.WriteCache(CacheKey, JsonSerializer.Serialize(Current, Api.Json));
+        if (Current is not null) Remember(Current with { NoticePending = false });
+    }
+
+    public void ModulesHidden(IReadOnlyList<string> modules)
+    {
+        if (Current is not null) Remember(Current with { HiddenModules = modules });
+    }
+
+    private void Remember(SessionInfo session)
+    {
+        Current = session;
+        api.WriteCache(CacheKey, JsonSerializer.Serialize(session, Api.Json));
+        Changed?.Invoke();
     }
 
     private async Task<SessionInfo?> AskServerAsync()
@@ -67,7 +80,7 @@ public sealed class Session(Api api, NavigationManager nav)
         }
         response.EnsureSuccessStatusCode();
         Current = await response.Content.ReadFromJsonAsync<SessionInfo>(Api.Json);
-        if (Current is not null) api.WriteCache(CacheKey, JsonSerializer.Serialize(Current, Api.Json));
+        if (Current is not null) Remember(Current);
         return Current;
     }
 

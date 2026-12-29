@@ -20,7 +20,10 @@
     @if (!Person.IsOwner)
     {
         <div class="person-actions">
-            <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Visibility" OnClick="() => OnView.InvokeAsync(Person)">View</MudButton>
+            @if (Person.CanView)
+            {
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Visibility" OnClick="() => OnView.InvokeAsync(Person)">View</MudButton>
+            }
             <MudIconButton Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" aria-label="@($"Set up {Person.Label}'s Amiki")"
                            title="Key and personality" OnClick="() => OnSetUp.InvokeAsync(Person)" />
             <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"

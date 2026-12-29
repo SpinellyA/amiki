@@ -74,6 +74,30 @@ h1:focus { outline: none; }
     padding: 0 0.5rem;
 }
 
+.nav-customize {
+    margin: 1rem 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+/* Customize: one switch per module */
+.module-list { max-width: 40rem; }
+
+.module-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0.15rem 0.5rem 0.15rem 1rem;
+    border-top: 1px solid var(--mud-palette-lines-default);
+    cursor: pointer;
+}
+
+.task-list > .module-row:first-child { border-top: none; }
+.module-row:hover { background: var(--mud-palette-action-default-hover); }
+.module-name { flex: 1; font-size: 0.925rem; }
+.module-hidden .module-name, .module-hidden > .mud-icon-root { color: var(--mud-palette-text-secondary); }
+
 /* The bottom padding lets the last row scroll clear of the floating + button. */
 .page {
     padding-top: 2rem;

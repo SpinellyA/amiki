@@ -1,5 +1,7 @@
 @page "/"
-@inject IEnumerable<ModuleInfo> Modules
+@implements IDisposable
+@inject ModuleVisibility Modules
+@inject Session Session
 
 <PageTitle>Amiki</PageTitle>
 
@@ -10,8 +12,17 @@
     </div>
 </div>
 
+@if (!Modules.Visible.Any(m => m.Widgets is { Count: > 0 }))
+{
+    <div class="empty">
+        <MudIcon Icon="@Icons.Material.Outlined.VisibilityOff" Size="Size.Large" />
+        <MudText Typo="Typo.body1">Everything that shows up here is hidden.</MudText>
+        <MudButton Href="modules" Variant="Variant.Outlined" Color="Color.Primary">Choose what to show</MudButton>
+    </div>
+}
+
 <MudGrid Spacing="3">
-    @foreach (var widget in Modules.OrderBy(m => m.Order).SelectMany(m => m.Widgets ?? []))
+    @foreach (var widget in Modules.Visible.SelectMany(m => m.Widgets ?? []))
     {
         <MudItem xs="12" md="widget.Span">
             <DynamicComponent Type="widget.Component" />
@@ -20,6 +31,10 @@
 </MudGrid>
 
 @code {
+    protected override void OnInitialized() => Session.Changed += OnChanged;
+    public void Dispose() => Session.Changed -= OnChanged;
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
     private static string Greeting => DateTime.Now.Hour switch
     {
         < 5 => "Good evening",

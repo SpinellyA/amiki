@@ -17,6 +17,7 @@ var connectionString = builder.Configuration.GetConnectionString("Amiki")
 // Who each request is for (see UserContextMiddleware); the database uses it to keep people's data apart.
 builder.Services.AddScoped<UserContext>();
 builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<UserContext>());
+builder.Services.AddSingleton(new ViewableAccounts(builder.Configuration.GetSection("Amiki:OwnerCanView").Get<string[]>() ?? []));
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, connectionString);
 builder.Services.ConfigureHttpJsonOptions(options => AmikiJson.Configure(options.SerializerOptions));

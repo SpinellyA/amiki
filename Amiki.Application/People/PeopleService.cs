@@ -10,7 +10,7 @@ namespace Amiki.Application.People;
 /// The owner's People page: who can sign in, their keys, and what Amiki knows about them.
 /// Viewing someone's Amiki isn't here; that's the X-Amiki-View-As header, read-only.
 /// </summary>
-public sealed class PeopleService(IAmikiDb db, IPeopleData people, ISecretProtector secrets, TimeProvider time)
+public sealed class PeopleService(IAmikiDb db, IPeopleData people, ISecretProtector secrets, ViewableAccounts viewable, TimeProvider time)
 {
     public async Task<IReadOnlyList<Person>> ListAsync(CancellationToken ct) =>
         (await db.Users.AsNoTracking().ToListAsync(ct))
@@ -92,6 +92,6 @@ public sealed class PeopleService(IAmikiDb db, IPeopleData people, ISecretProtec
     // Empty removes the key. It's stored encrypted and never sent back.
     private string? Protect(string? key) => string.IsNullOrWhiteSpace(key) ? null : secrets.Protect(key);
 
-    private static Person ToPerson(AppUser u) =>
-        new(u.Id, u.Email, u.Name, u.IsOwner, u.Enabled, u.GeminiKeySetBy, u.AddedAt, u.LastSignInAt);
+    private Person ToPerson(AppUser u) =>
+        new(u.Id, u.Email, u.Name, u.IsOwner, u.Enabled, u.GeminiKeySetBy, u.AddedAt, u.LastSignInAt, viewable.Includes(u));
 }

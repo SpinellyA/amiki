@@ -37,6 +37,9 @@ public sealed class PeopleClient(Api api)
     public Task<string?> SetMyKeyAsync(string? key) =>
         SendAsync(Http.PutAsJsonAsync("api/me/gemini-key", new GeminiKeyRequest(key), Api.Json));
 
+    public Task<string?> HideModulesAsync(IReadOnlyList<string> modules) =>
+        SendAsync(Http.PutAsJsonAsync("api/me/hidden-modules", new HiddenModulesRequest(modules), Api.Json));
+
     public Task<string?> NoticeSeenAsync() => SendAsync(Http.PostAsync("api/me/notice-seen", null));
 
     private static async Task<string?> SendAsync(Task<HttpResponseMessage> sending)

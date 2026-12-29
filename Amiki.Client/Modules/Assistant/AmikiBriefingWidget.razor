@@ -4,6 +4,7 @@
 *@
 @using System.Net.Http.Json
 @inject Amiki.Data.Api Api
+@inject ModuleVisibility Modules
 
 <MudPaper Outlined="true" Class="widget briefing">
     <div class="widget-head">
@@ -33,10 +34,10 @@
             <div class="briefing-text muted">No note today: @problem</div>
         }
 
-        @if (_briefing is { Nudges.Count: > 0 } b)
+        @if (Nudges.Count > 0)
         {
             <div class="briefing-nudges">
-                @foreach (var nudge in b.Nudges)
+                @foreach (var nudge in Nudges)
                 {
                     <a href="@nudge.Href" class="@($"nudge {nudge.Kind}")">
                         <MudIcon Icon="@IconOf(nudge.Kind)" Size="Size.Small" />
@@ -55,6 +56,9 @@
 @code {
     private Briefing? _briefing;
     private bool _loading;
+
+    // No heads-ups about modules you've hidden.
+    private List<Nudge> Nudges => _briefing?.Nudges.Where(n => Modules.IsVisible(n.Href)).ToList() ?? [];
 
     protected override Task OnInitializedAsync() => LoadAsync(rewrite: false);
 

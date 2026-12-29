@@ -1,0 +1,70 @@
+@page "/modules"
+@implements IDisposable
+@inject ModuleVisibility Modules
+@inject Session Session
+@inject Viewing Viewing
+@inject ISnackbar Snackbar
+
+<PageTitle>Customize · Amiki</PageTitle>
+
+<div class="page-head">
+    <div>
+        <MudText Typo="Typo.h4" HtmlTag="h1">Customize</MudText>
+        <MudText Typo="Typo.body2" Class="muted">Choose what you see in the menu and on your dashboard. Hiding something never deletes it.</MudText>
+    </div>
+    @if (Modules.AnyHidden)
+    {
+        <div class="head-actions">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="_saving" OnClick="() => SaveAsync(Modules.ShowAllAsync())">Show everything</MudButton>
+        </div>
+    }
+</div>
+
+@if (Viewing.IsViewing)
+{
+    <div class="empty">
+        <MudIcon Icon="@Icons.Material.Outlined.VisibilityOff" Size="Size.Large" />
+        <MudText Typo="Typo.body1">Go back to your own Amiki to customize it.</MudText>
+    </div>
+}
+else
+{
+    <div class="module-list">
+        @foreach (var section in Modules.All.GroupBy(m => m.Section).OrderBy(g => g.Key))
+        {
+            <div class="task-group">
+                <div class="group-head"><span>@section.Key</span></div>
+                <MudPaper Outlined="true" Class="task-list">
+                    @foreach (var module in section)
+                    {
+                        <label class="module-row @(Modules.IsVisible(module.Href) ? "" : "module-hidden")">
+                            <MudIcon Icon="@module.Icon" Size="Size.Small" />
+                            <span class="module-name">@module.Name</span>
+                            <MudSwitch T="bool" Value="Modules.IsVisible(module.Href)" ValueChanged="show => SaveAsync(Modules.SetAsync(module, show))"
+                                       Color="Color.Primary" Disabled="_saving" AriaLabel="@($"Show {module.Name}")" />
+                        </label>
+                    }
+                </MudPaper>
+            </div>
+        }
+        <MudText Typo="Typo.body2" Class="muted">
+            Amiki can still see what you hide here. To change that, use <MudLink Href="amiki/settings" Typo="Typo.body2">her settings</MudLink>.
+        </MudText>
+    </div>
+}
+
+@code {
+    private bool _saving;
+
+    protected override void OnInitialized() => Session.Changed += OnChanged;
+    public void Dispose() => Session.Changed -= OnChanged;
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    // One save at a time, so two quick taps can't arrive at the server in the wrong order.
+    private async Task SaveAsync(Task<string?> saving)
+    {
+        _saving = true;
+        if (await saving is { } problem) Snackbar.Add(problem, Severity.Error);
+        _saving = false;
+    }
+}

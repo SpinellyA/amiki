@@ -1,7 +1,7 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @using Amiki.Data
-@inject IEnumerable<ModuleInfo> Modules
+@inject ModuleVisibility Modules
 @inject DataSync Sync
 @inject Session Session
 @inject NavigationManager Nav
@@ -69,7 +69,7 @@ else
         <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" Variant="DrawerVariant.Responsive" Class="drawer">
             <MudNavMenu Class="mt-3">
                 <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Outlined.SpaceDashboard">Dashboard</MudNavLink>
-                @foreach (var section in Modules.GroupBy(m => m.Section).OrderBy(g => g.Key))
+                @foreach (var section in Modules.Visible.GroupBy(m => m.Section).OrderBy(g => g.Key))
                 {
                     <div class="nav-section">@section.Key</div>
                     @foreach (var module in section.OrderBy(m => m.Order))
@@ -81,6 +81,10 @@ else
                 {
                     <div class="nav-section">Owner</div>
                     <MudNavLink Href="people" Icon="@Icons.Material.Outlined.Group">People</MudNavLink>
+                }
+                @if (!Viewing.IsViewing)
+                {
+                    <MudNavLink Href="modules" Icon="@Icons.Material.Outlined.Tune" Class="nav-customize">Customize</MudNavLink>
                 }
             </MudNavMenu>
         </MudDrawer>
@@ -125,9 +129,9 @@ else
 
     @if (_state == LoadState.Ready)
     {
-        @foreach (var overlay in Modules.Select(m => m.Overlay).OfType<Type>())
+        @foreach (var overlay in Modules.Visible.Select(m => m.Overlay).Concat(Modules.All.Select(m => m.Background)).OfType<Type>())
         {
-            <DynamicComponent Type="overlay" />
+            <DynamicComponent @key="overlay" Type="overlay" />
         }
     }
 }
@@ -147,13 +151,18 @@ else
     protected override Task OnInitializedAsync()
     {
         _mode = Preferences.Get(ThemeKey, ThemeMode.Dark);
-        Sync.StatusChanged += OnSyncStatusChanged;
+        Sync.StatusChanged += OnStatusChanged;
+        Session.Changed += OnStatusChanged;
         return LoadAsync();
     }
 
-    public void Dispose() => Sync.StatusChanged -= OnSyncStatusChanged;
+    public void Dispose()
+    {
+        Sync.StatusChanged -= OnStatusChanged;
+        Session.Changed -= OnStatusChanged;
+    }
 
-    private void OnSyncStatusChanged() => InvokeAsync(StateHasChanged);
+    private void OnStatusChanged() => InvokeAsync(StateHasChanged);
 
     // Pages render only once you're signed in and every module's data has arrived.
     private async Task LoadAsync()
@@ -183,13 +192,16 @@ else
             Sync.Reset();
         }
     }
+
     // Once, for someone the owner added: be upfront about what the owner can see.
     private async Task ShowNoticeAsync()
     {
         await Dialogs.ShowMessageBoxAsync("Welcome to Amiki",
             "The owner of this Amiki added you. Your tasks, money, ideas and the rest are yours, kept apart from everyone else's. " +
-            "The owner can look at them (but can't change them) and sets up how Amiki talks to you. " +
-            "Your diary is private: nobody else can read it, not even the owner.",
+            (Session.Current is { OwnerCanView: true }
+                ? "The owner can look at them (but can't change them) and sets up how Amiki talks to you. " +
+                  "Your diary is private: nobody else can read it, not even the owner."
+                : "The owner sets up how Amiki talks to you, but Amiki doesn't let them open your account, diary included."),
             yesText: "Got it");
         if (await People.NoticeSeenAsync() is null) Session.NoticeSeen();
     }

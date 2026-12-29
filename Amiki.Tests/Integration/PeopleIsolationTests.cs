@@ -70,9 +70,9 @@ public class PeopleIsolationTests(AmikiApp app)
     }
 
     [Fact]
-    public async Task The_owner_can_look_but_not_touch_and_never_read_the_diary()
+    public async Task The_owner_can_look_at_an_allowed_person_but_not_touch_and_never_read_the_diary()
     {
-        var (id, friend) = await app.AddPersonAsync();
+        var (id, friend) = await app.AddPersonAsync(AmikiApp.Viewable);
         var task = new TaskItem { Title = "Visible to the owner" };
         (await app.As(friend).PutAsJsonAsync($"api/tasks/{task.Id}", task, Json)).EnsureSuccessStatusCode();
         var page = DiaryEntry.For(new DateTime(2026, 3, 15));
@@ -85,6 +85,38 @@ public class PeopleIsolationTests(AmikiApp app)
         Assert.Empty(await DiaryAsync(viewing));
         var write = await viewing.PutAsJsonAsync($"api/tasks/{Guid.NewGuid()}", new TaskItem { Title = "sneaky" }, Json);
         Assert.Equal(HttpStatusCode.Forbidden, write.StatusCode);
+        await app.As().DeleteAsync($"api/people/{id}");
+    }
+
+    [Fact]
+    public async Task The_owner_cant_open_anyone_the_server_doesnt_allow()
+    {
+        var (id, friend) = await app.AddPersonAsync();
+
+        foreach (var path in new[] { "api/tasks", "api/transactions", "api/ideas", "api/diary", "auth/me" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await app.As(viewing: id).GetAsync(path)).StatusCode);
+
+        var people = await app.As().GetFromJsonAsync<List<JsonElement>>("api/people", Json);
+        Assert.False(people!.Single(p => p.GetProperty("email").GetString() == friend).GetProperty("canView").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Hidden_modules_are_saved_for_each_person_separately()
+    {
+        var (_, friend) = await app.AddPersonAsync();
+
+        (await app.As(friend).PutAsJsonAsync("api/me/hidden-modules", new { modules = new[] { "wishlist", "clock", "wishlist" } }, Json))
+            .EnsureSuccessStatusCode();
+
+        Assert.Equal(["clock", "wishlist"], await HiddenAsync(app.As(friend)));
+        Assert.Empty(await HiddenAsync(app.As()));
+    }
+
+    [Fact]
+    public async Task A_nonsense_list_of_modules_is_refused()
+    {
+        var response = await app.As().PutAsJsonAsync("api/me/hidden-modules", new { modules = new[] { new string('x', 51) } }, Json);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -136,6 +168,9 @@ public class PeopleIsolationTests(AmikiApp app)
         again.EnsureSuccessStatusCode();
         Assert.DoesNotContain(await TasksAsync(app.As(friend)), t => t.Id == task.Id);
     }
+
+    private static async Task<string[]> HiddenAsync(HttpClient client) =>
+        [.. (await client.GetFromJsonAsync<JsonElement>("auth/me", Json)).GetProperty("hiddenModules").EnumerateArray().Select(m => m.GetString()!)];
 
     private static async Task<List<TaskItem>> TasksAsync(HttpClient client) =>
         await client.GetFromJsonAsync<List<TaskItem>>("api/tasks", Json) ?? [];

@@ -14,6 +14,7 @@ namespace Amiki.Api.Endpoints;
 ///
 /// And for everyone, about themselves:
 ///   GET/PUT /api/me/gemini-key               their own key (replaces one the owner set)
+///   PUT    /api/me/hidden-modules            which modules they don't want to see
 ///   POST   /api/me/notice-seen               they've read the "what the owner can see" notice
 /// </summary>
 public static class PeopleEndpoints
@@ -41,6 +42,8 @@ public static class PeopleEndpoints
         me.MapGet("/gemini-key", async (MyAccountService account, CancellationToken ct) => Results.Ok(await account.KeyAsync(ct)));
         me.MapPut("/gemini-key", async (GeminiKeyRequest request, MyAccountService account, CancellationToken ct) =>
             (await account.SetKeyAsync(request, ct)).ToHttp());
+        me.MapPut("/hidden-modules", async (HiddenModulesRequest request, MyAccountService account, CancellationToken ct) =>
+            (await account.HideModulesAsync(request, ct)).ToHttp());
         me.MapPost("/notice-seen", async (MyAccountService account, CancellationToken ct) =>
         {
             await account.NoticeSeenAsync(ct);

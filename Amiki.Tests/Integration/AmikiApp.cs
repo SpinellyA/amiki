@@ -16,6 +16,9 @@ public sealed class AmikiApp : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public static readonly JsonSerializerOptions Json = AmikiJson.Create();
 
+    /// <summary>The one person the test server's settings let the owner view.</summary>
+    public const string Viewable = "viewable@gmail.com";
+
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder().WithImage("postgres:17-alpine").Build();
 
     public async Task InitializeAsync() => await _db.StartAsync();
@@ -32,6 +35,7 @@ public sealed class AmikiApp : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Amiki", _db.GetConnectionString());
         // Never reach a real model from tests, whatever the developer's local settings say.
         builder.UseSetting("Gemini:ApiKey", "");
+        builder.UseSetting("Amiki:OwnerCanView:0", Viewable);
     }
 
     /// <summary>A client for the owner, or for the person with <paramref name="email"/>.</summary>
@@ -44,9 +48,9 @@ public sealed class AmikiApp : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     /// <summary>Adds someone new (as the owner) and returns their id.</summary>
-    public async Task<(Guid Id, string Email)> AddPersonAsync()
+    public async Task<(Guid Id, string Email)> AddPersonAsync(string? email = null)
     {
-        var email = $"friend-{Guid.NewGuid():N}@gmail.com";
+        email ??= $"friend-{Guid.NewGuid():N}@gmail.com";
         var response = await As().PostAsJsonAsync("api/people", new { email }, Json);
         response.EnsureSuccessStatusCode();
         var person = await response.Content.ReadFromJsonAsync<JsonElement>(Json);

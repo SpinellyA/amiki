@@ -1,9 +1,11 @@
 @* Shows nothing. When you log income: with a share rule, that share goes to wishlist money (with Undo);
-   without one, and with something on your wishlist, a one-tap offer to set some aside. *@
+   without one, and with something on your wishlist, a one-tap offer to set some aside.
+   Your share rule keeps working while Wishlist is hidden; the offers stop. *@
 @implements IDisposable
 @inject FinanceStore Finance
 @inject WishlistStore Store
 @inject WishlistActions Actions
+@inject ModuleVisibility Modules
 @inject ISnackbar Snackbar
 
 @code {
@@ -21,7 +23,7 @@
             Actions.AddToFund(Store.Fund.ShareOf(income.Amount), $"({share}% of your {income.Category.ToLowerInvariant()})");
             return;
         }
-        if (!Store.All.Any(i => i.IsOpen)) return;
+        if (!Modules.IsVisible("wishlist") || !Store.All.Any(i => i.IsOpen)) return;
 
         var offer = Math.Round(income.Amount * SuggestedShare / 100, 2);
         if (offer <= 0) return;
