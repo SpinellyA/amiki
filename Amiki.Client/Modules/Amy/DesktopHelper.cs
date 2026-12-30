@@ -13,7 +13,9 @@ namespace Amiki.Modules.Amy;
 /// </summary>
 public sealed class DesktopHelper(IJSRuntime js)
 {
-    private const string CodeKey = "amiki.desktop.code";
+    // Under "amiki.cache", which is wiped when you sign out or your session ends: whoever signs in
+    // next in this browser doesn't inherit Amy.
+    private const string CodeKey = "amiki.cache.desktop-code";
 
     // Moving big files to another drive can take a while.
     private readonly HttpClient _http = new() { BaseAddress = new Uri(DesktopAddress.Url), Timeout = Timeout.InfiniteTimeSpan };

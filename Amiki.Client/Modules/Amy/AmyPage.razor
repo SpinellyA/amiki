@@ -1,6 +1,7 @@
 @page "/amy"
 @inject DesktopHelper Desktop
 @inject NavigationManager Nav
+@inject ModuleVisibility Modules
 
 @if (_paired)
 {
@@ -30,14 +31,14 @@
 @code {
     private bool _paired;
 
-    // Amy opens this page as amy#code=...; keep the code and take it out of the address bar.
+    // Amy opens this page as amy#code=...; keep the code (only for the owner) and take it out of the address bar.
     protected override async Task OnInitializedAsync()
     {
         const string mark = "#code=";
         var at = Nav.Uri.IndexOf(mark, StringComparison.Ordinal);
         if (at >= 0)
         {
-            await Desktop.PairAsync(Nav.Uri[(at + mark.Length)..]);
+            if (Modules.IsOwnersOwn) await Desktop.PairAsync(Nav.Uri[(at + mark.Length)..]);
             Nav.NavigateTo("amy", replace: true);
         }
         _paired = true;
