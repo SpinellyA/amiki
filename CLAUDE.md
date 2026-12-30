@@ -16,7 +16,7 @@ Amiki.Application     Use cases per feature (Entities/, Finance/, Assistant/, Pe
 Amiki.Infrastructure  EF Core (AmikiDb, migrations), Gemini, data protection, dev seed.
 Amiki.Api             Thin HTTP: endpoints, auth, middleware, composition root.
 Amiki.Client          Blazor WASM (MudBlazor).
-Amiki.Desktop         Small helper that runs on the owner's Windows PC, never on the server.
+Amiki.Desktop         Amy: Amiki's helper on the owner's Windows PC, never on the server.
                       Only the browser on that PC talks to it (127.0.0.1 + private code).
 Amiki.Tests           xUnit: unit tests + integration tests (Testcontainers Postgres).
 ```

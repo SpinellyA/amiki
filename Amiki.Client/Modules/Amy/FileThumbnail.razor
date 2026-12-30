@@ -1,0 +1,19 @@
+@* The file's thumbnail, made by Amy when it scrolls into view. Invisible until then, so the icon behind it shows. *@
+@implements IAsyncDisposable
+@inject DesktopHelper Desktop
+
+<img @ref="_img" class="tile-thumbnail" alt="" />
+
+@code {
+    [Parameter, EditorRequired] public FilePlace Place { get; set; }
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+
+    private ElementReference _img;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Desktop.ShowThumbnailAsync(_img, Place, Path);
+    }
+
+    public async ValueTask DisposeAsync() => await Desktop.ForgetThumbnailAsync(_img);
+}

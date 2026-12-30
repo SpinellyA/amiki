@@ -16,5 +16,8 @@
   <ItemGroup>
     <Content Update="desktop.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Drawing.Common" Version="10.0.16" />
+  </ItemGroup>
 
 </Project>

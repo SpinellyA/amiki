@@ -6,6 +6,9 @@ namespace Amiki.Tests.Desktop;
 public sealed class RecordingOpener : IFileOpener
 {
     public List<string> Opened { get; } = [];
+    public List<string> Shown { get; } = [];
 
     public void Open(string path) => Opened.Add(path);
+
+    public void Show(string path) => Shown.Add(path);
 }

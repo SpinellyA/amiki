@@ -1,81 +1,49 @@
 @page "/amy"
-@inject ModuleVisibility Modules
 @inject DesktopHelper Desktop
 @inject NavigationManager Nav
 
-<PageTitle>Amy · Amiki</PageTitle>
-
-<div class="page-head">
-    <div>
-        <MudText Typo="Typo.h4" HtmlTag="h1">Amy</MudText>
-        <MudText Typo="Typo.body2" Class="muted">Your secret folder on this PC. Amiki's server never sees what's in it.</MudText>
-    </div>
-</div>
-
-@if (!Modules.IsOwnersOwn)
+@if (_paired)
 {
-    <div class="empty">
-        <MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Large" />
-        <MudText Typo="Typo.body1">This page is only for the owner.</MudText>
-    </div>
-}
-else if (_link == DesktopLink.Checking)
-{
-    <MudProgressLinear Color="Color.Primary" Indeterminate="true" aria-label="Looking for the desktop helper" />
-}
-else if (_link != DesktopLink.Connected || _folder is null)
-{
-    <div class="empty">
-        <MudIcon Icon="@Icons.Material.Outlined.DesktopAccessDisabled" Size="Size.Large" />
-        <MudText Typo="Typo.body1">@(NeedsCode ? "This browser isn't connected to the helper yet." : "The desktop helper isn't answering on this device.")</MudText>
-        <MudText Typo="Typo.body2" Class="amy-help">
-            @(NeedsCode
-                ? "Start Amiki Desktop from the Start menu. It opens this page and connects it."
-                : "Amy works on the PC where Amiki Desktop is installed. Start it from the Start menu. If your browser asks whether Amiki may reach apps on this device, allow it.")
-        </MudText>
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LoadAsync">Try again</MudButton>
-    </div>
-}
-else
-{
-    <div class="amy">
-        <SecretFolderCard Folder="_folder" Changed="LoadAsync" />
-        @if (Ready)
-        {
-            <DownloadsCard Files="_downloads" Changed="LoadAsync" />
-        }
-    </div>
+    <AmyShell Title="Amy" Subtitle="Amiki's helper on this PC. Amiki asks, Amy does it here." Page="amy">
+        <div class="amy">
+            <a href="amy/secret" class="amy-feature">
+                <MudIcon Icon="@Icons.Material.Outlined.Lock" />
+                <span class="amy-feature-main">
+                    <span class="amy-feature-name">Secret folder</span>
+                    <span class="muted">@SecretLine(context)</span>
+                </span>
+                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
+            </a>
+            <a href="amy/downloads" class="amy-feature">
+                <MudIcon Icon="@Icons.Material.Outlined.Download" />
+                <span class="amy-feature-main">
+                    <span class="amy-feature-name">Downloads</span>
+                    <span class="muted">Look through them and move files into the secret folder.</span>
+                </span>
+                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
+            </a>
+            <MudText Typo="Typo.body2" Class="muted">Amy can only reach these two folders. Your files and their names stay on this PC: they never go to Amiki's server.</MudText>
+        </div>
+    </AmyShell>
 }
 
 @code {
-    private DesktopLink _link = DesktopLink.Checking;
-    private SecretFolderStatus? _folder;
-    private List<DownloadedFile> _downloads = [];
+    private bool _paired;
 
-    private bool NeedsCode => _link == DesktopLink.NeedsCode;
-    private bool Ready => _folder is { Path: not null, Problem: null };
-
+    // Amy opens this page as amy#code=...; keep the code and take it out of the address bar.
     protected override async Task OnInitializedAsync()
-    {
-        if (!Modules.IsOwnersOwn) return;
-        await PairFromAddressAsync();
-        await LoadAsync();
-    }
-
-    // The helper opens this page as amy#code=...; keep the code and take it out of the address bar.
-    private async Task PairFromAddressAsync()
     {
         const string mark = "#code=";
         var at = Nav.Uri.IndexOf(mark, StringComparison.Ordinal);
-        if (at < 0) return;
-        await Desktop.PairAsync(Nav.Uri[(at + mark.Length)..]);
-        Nav.NavigateTo("amy", replace: true);
+        if (at >= 0)
+        {
+            await Desktop.PairAsync(Nav.Uri[(at + mark.Length)..]);
+            Nav.NavigateTo("amy", replace: true);
+        }
+        _paired = true;
     }
 
-    private async Task LoadAsync()
-    {
-        var reply = await Desktop.FolderAsync();
-        (_folder, _link) = (reply.Value, reply.Link);
-        if (Ready) _downloads = (await Desktop.DownloadsAsync()).Value ?? [];
-    }
+    private static string SecretLine(SecretFolderStatus folder) =>
+        folder.Path is null ? "Not set up yet."
+        : folder.Problem ?? FileSize.Total(folder);
 }

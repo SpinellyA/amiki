@@ -6,20 +6,21 @@ namespace Amiki.Desktop.Files;
 /// Moves files from Downloads into the secret folder and can put the last batch back. Never
 /// replaces a file: when the name is taken, the newcomer becomes "photo (2).jpg".
 /// </summary>
-public sealed class FileMover(Downloads downloads)
+public sealed class FileMover
 {
     private readonly Lock _lock = new();
     private List<(string From, string To)> _last = [];
 
-    public MoveFilesResult Move(IReadOnlyList<string> names, string folder)
+    /// <param name="paths">Listed paths of files in <paramref name="downloads"/>.</param>
+    public MoveFilesResult Move(IReadOnlyList<string> paths, string downloads, string folder)
     {
         lock (_lock)
         {
             var done = new List<(string From, string To)>();
             var problems = new List<string>();
-            foreach (var name in names.Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                if (downloads.Find(name) is not { } file) problems.Add($"{name} isn't in Downloads any more.");
+                if (FileBrowser.Find(downloads, path) is not FileInfo file) problems.Add($"{path.Split('/')[^1]} isn't in Downloads any more.");
                 else if (TryMove(file.FullName, Path.Combine(folder, file.Name), problems) is { } to) done.Add((file.FullName, to));
             }
             if (done.Count > 0) _last = done;
@@ -27,7 +28,7 @@ public sealed class FileMover(Downloads downloads)
         }
     }
 
-    /// <summary>Puts the last batch back in Downloads. Only until the helper restarts.</summary>
+    /// <summary>Puts the last batch back in Downloads. Only until Amy restarts.</summary>
     public MoveFilesResult Undo()
     {
         lock (_lock)

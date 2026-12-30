@@ -5,8 +5,8 @@ using Amiki.Desktop.Settings;
 namespace Amiki.Desktop;
 
 /// <summary>
-/// The Amiki desktop helper. Starting it opens Amiki, already connected; "--background" (used when
-/// Windows starts it at sign-in) only runs it quietly. Starting it twice just opens Amiki again.
+/// Amy: Amiki's helper on your PC. Starting her opens Amiki, already connected; "--background" (used when
+/// Windows starts it at sign-in) only runs her quietly. Starting her twice just opens Amiki again.
 /// </summary>
 internal static class DesktopApp
 {

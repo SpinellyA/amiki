@@ -1,4 +1,4 @@
-# Installs the Amiki desktop helper for you only (no admin rights), or removes it.
+# Installs Amy, Amiki's helper on your PC, for you only (no admin rights), or removes it.
 #
 #   Install or update:   install.ps1 -Amiki https://your-amiki-address
 #   Start with Windows:  add -AtSignIn
@@ -14,8 +14,8 @@ $ErrorActionPreference = 'Stop'
 $programFolder = Join-Path $env:LOCALAPPDATA 'Programs\AmikiDesktop'
 $settingsFolder = Join-Path $env:LOCALAPPDATA 'AmikiDesktop'
 $program = Join-Path $programFolder 'Amiki.Desktop.exe'
-$startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Amiki Desktop.lnk'
-$startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Amiki Desktop.lnk'
+$startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Amy.lnk'
+$startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Amy.lnk'
 
 function Stop-Helper {
     Get-Process 'Amiki.Desktop' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program } | ForEach-Object {
@@ -37,7 +37,7 @@ if ($Remove) {
     foreach ($item in $startMenu, $startup, $programFolder, $settingsFolder) {
         if (Test-Path $item) { Remove-Item $item -Recurse -Force }
     }
-    Write-Host 'Amiki Desktop is removed. Your secret folder and its files are untouched.'
+    Write-Host 'Amy is removed. Your secret folder and its files are untouched.'
     return
 }
 
@@ -56,4 +56,4 @@ if ($AtSignIn) { New-Shortcut $startup '--background' }
 elseif (Test-Path $startup) { Remove-Item $startup }
 
 Start-Process $program
-Write-Host 'Amiki Desktop is installed and running. Amiki should open in your browser, connected.'
+Write-Host 'Amy is installed and running. Amiki should open in your browser, connected.'

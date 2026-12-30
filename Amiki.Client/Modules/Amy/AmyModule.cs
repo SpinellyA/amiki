@@ -2,18 +2,28 @@ using MudBlazor;
 
 namespace Amiki.Modules.Amy;
 
-/// <summary>The owner's control panel for files on their own PC, through the desktop helper (Amiki.Desktop).</summary>
+/// <summary>
+/// Amy, Amiki's helper on the owner's PC: Amiki shows the pages, Amy (Amiki.Desktop) does the work
+/// there. The secret folder is the first thing they do together; each new one gets its own page here.
+/// </summary>
 public static class AmyModule
 {
+    public static readonly IReadOnlyList<Amiki.Components.ViewSwitch.View> Views =
+    [
+        new("Amy", "amy"),
+        new("Secret folder", "amy/secret"),
+        new("Downloads", "amy/downloads"),
+    ];
+
     public static IServiceCollection AddAmyModule(this IServiceCollection services)
     {
         services.AddSingleton<DesktopHelper>();
         services.AddSingleton(new ModuleInfo(
             Name: "Amy",
-            Icon: Icons.Material.Outlined.Key,
+            Icon: Icons.Material.Outlined.Computer,
             Href: "amy",
             Order: 90,
-            Section: NavSection.Tools,
+            Section: NavSection.Assistant,
             OwnerOnly: true));
         return services;
     }

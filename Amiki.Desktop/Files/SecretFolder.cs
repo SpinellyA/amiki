@@ -12,15 +12,6 @@ public sealed class SecretFolder(FolderRules rules, DesktopSettingsFile settings
 {
     public const string MarkerName = ".amy";
 
-    /// <summary>Files Windows opens in a viewer. Never programs or scripts: a random pick mustn't run anything.</summary>
-    private static readonly HashSet<string> Viewable = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".heic", ".avif", ".tif", ".tiff",
-        ".mp4", ".mkv", ".mov", ".avi", ".webm", ".wmv", ".m4v",
-        ".mp3", ".m4a", ".wav", ".flac", ".ogg",
-        ".pdf", ".txt", ".md", ".epub", ".docx", ".pptx", ".xlsx",
-    };
-
     // Links are skipped, so nothing outside the folder is ever reached through it.
     private static readonly EnumerationOptions Inside = new()
     {
@@ -76,7 +67,7 @@ public sealed class SecretFolder(FolderRules rules, DesktopSettingsFile settings
     /// <summary>A file you can look at, picked at random, or null when there isn't one.</summary>
     public static FileInfo? PickRandom(string folder)
     {
-        var files = Files(folder).Where(f => Viewable.Contains(f.Extension)).ToList();
+        var files = Files(folder).Where(f => FolderEntry.KindOf(f.Name) != FileKind.Other).ToList();
         return files.Count == 0 ? null : files[Random.Shared.Next(files.Count)];
     }
 

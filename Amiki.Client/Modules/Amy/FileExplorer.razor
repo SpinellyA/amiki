@@ -1,0 +1,156 @@
+@* Look through a folder on this PC: folders and thumbnails, a path to go back up, search and sort.
+   The path stays out of the address bar, so folder names don't end up in the browser's history. *@
+@inject DesktopHelper Desktop
+@inject DevicePreferences Preferences
+@inject ISnackbar Snackbar
+
+<div class="explorer-bar">
+    <nav class="explorer-path" aria-label="Folder">
+        <button type="button" class="explorer-crumb" disabled="@(_path.Length == 0)" @onclick='() => GoAsync("")'>@TopName</button>
+        @foreach (var (name, path) in Crumbs)
+        {
+            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
+            <button type="button" class="explorer-crumb" disabled="@(path == _path)" @onclick="() => GoAsync(path)">@name</button>
+        }
+    </nav>
+    <MudTextField T="string" Value="_search" ValueChanged="Search" Immediate="true" Placeholder="Search" Clearable="true" Margin="Margin.Dense"
+                  Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="toolbar-field" />
+    <MudSelect T="FileOrder" Value="_order" ValueChanged="SetOrder" Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="Sort by">
+        @foreach (var order in Enum.GetValues<FileOrder>())
+        {
+            <MudSelectItem Value="order">@order</MudSelectItem>
+        }
+    </MudSelect>
+    <MudIconButton Icon="@Icons.Material.Outlined.Refresh" aria-label="Look again" title="Look again" OnClick="RefreshAsync" />
+</div>
+
+@if (_entries is null)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" aria-label="Loading the folder" />
+}
+else if (Shown is var shown && shown.Count == 0)
+{
+    <div class="empty">
+        <MudIcon Icon="@Icons.Material.Outlined.FolderOpen" Size="Size.Large" />
+        <MudText Typo="Typo.body1">@(_entries.Count > 0 ? "Nothing matches." : _path.Length > 0 ? "This folder is empty." : Empty)</MudText>
+    </div>
+}
+else
+{
+    <div class="explorer-grid">
+        @foreach (var entry in shown.Take(_limit))
+        {
+            <FileTile @key="entry.Path" Entry="entry" Place="Place" CanPick="CanPick && !entry.IsFolder" Picked="Picked.Contains(entry.Path)"
+                      OnOpen="() => OpenAsync(entry)" OnPick="on => PickAsync(entry, on)" />
+        }
+    </div>
+    @if (shown.Count > _limit)
+    {
+        <div class="explorer-more">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => _limit += PageSize">Show more (@(shown.Count - _limit) left)</MudButton>
+        </div>
+    }
+}
+
+@code {
+    private const int PageSize = 120;
+    private const string OrderKey = "amy.order";
+
+    [Parameter, EditorRequired] public FilePlace Place { get; set; }
+    /// <summary>What the top folder is called.</summary>
+    [Parameter, EditorRequired] public string TopName { get; set; } = "";
+    /// <summary>Said when the top folder is empty.</summary>
+    [Parameter] public string Empty { get; set; } = "";
+    /// <summary>Show checkboxes on files.</summary>
+    [Parameter] public bool CanPick { get; set; }
+    /// <summary>Paths of ticked files. Ticks in one folder stay while you look in another.</summary>
+    [Parameter] public IReadOnlySet<string> Picked { get; set; } = new HashSet<string>();
+    [Parameter] public EventCallback<IReadOnlySet<string>> PickedChanged { get; set; }
+
+    private List<FolderEntry>? _entries;
+    private string _path = "";
+    private string? _search;
+    private FileOrder _order;
+    private int _limit = PageSize;
+
+    private IEnumerable<(string Name, string Path)> Crumbs
+    {
+        get
+        {
+            var names = _path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            return names.Select((name, i) => (name, string.Join('/', names.Take(i + 1))));
+        }
+    }
+
+    private List<FolderEntry> Shown
+    {
+        get
+        {
+            var found = _entries!.Where(e => string.IsNullOrWhiteSpace(_search) || e.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(e => e.IsFolder);
+            return [.. _order switch
+            {
+                FileOrder.Name => found.ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase),
+                FileOrder.Biggest => found.ThenByDescending(e => e.Bytes),
+                _ => found.ThenByDescending(e => e.ChangedAt),
+            }];
+        }
+    }
+
+    protected override Task OnInitializedAsync()
+    {
+        _order = Preferences.Get(OrderKey, FileOrder.Newest);
+        return RefreshAsync();
+    }
+
+    /// <summary>Reads the current folder again. Back to the top if it's gone.</summary>
+    public async Task RefreshAsync()
+    {
+        var path = _path;
+        var reply = await Desktop.ListAsync(Place, path);
+        if (path != _path) return; // you've already moved on to another folder
+        if (reply.Problem is { } problem)
+        {
+            Snackbar.Add(problem, Severity.Warning);
+            _entries = [];
+            if (_path.Length > 0 && reply.Link == DesktopLink.Connected) await GoAsync("");
+            return;
+        }
+        _entries = reply.Value ?? [];
+        StateHasChanged();
+    }
+
+    private Task GoAsync(string path)
+    {
+        (_path, _search, _limit, _entries) = (path, null, PageSize, null);
+        return RefreshAsync();
+    }
+
+    private async Task OpenAsync(FolderEntry entry)
+    {
+        if (entry.IsFolder)
+        {
+            await GoAsync(entry.Path);
+            return;
+        }
+        var reply = await Desktop.OpenAsync(Place, entry.Path);
+        if (reply.Problem is { } problem) Snackbar.Add(problem, Severity.Warning);
+        else if (reply.Value is { OnlyShown: true }) Snackbar.Add("Amy doesn't run programs or unknown files, so she showed it in its folder instead.", Severity.Normal);
+    }
+
+    private Task PickAsync(FolderEntry entry, bool on)
+    {
+        var picked = Picked.ToHashSet();
+        if (on) picked.Add(entry.Path);
+        else picked.Remove(entry.Path);
+        return PickedChanged.InvokeAsync(picked);
+    }
+
+    private void Search(string? text) => (_search, _limit) = (text, PageSize);
+
+    private void SetOrder(FileOrder order)
+    {
+        _order = order;
+        Preferences.Set(OrderKey, order);
+    }
+}

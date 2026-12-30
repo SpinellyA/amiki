@@ -2,11 +2,12 @@ using System.Net;
 using Amiki.Desktop.Files;
 using Amiki.Desktop.Security;
 using Amiki.Desktop.Settings;
+using Amiki.Desktop.Thumbnails;
 
 namespace Amiki.Desktop;
 
 /// <summary>
-/// Puts the helper together. A new ability is a new folder with its own endpoints, mapped here;
+/// Puts Amy together. A new ability is a new folder with its own endpoints, mapped here;
 /// all of them sit behind <see cref="RequestGuard"/>.
 /// </summary>
 public static class DesktopHost
@@ -24,9 +25,10 @@ public static class DesktopHost
         builder.Services.AddSingleton(ProtectedPlaces.OnThisPc());
         builder.Services.AddSingleton<FolderRules>();
         builder.Services.AddSingleton<SecretFolder>();
-        builder.Services.AddSingleton(new Downloads(options.Downloads));
+        builder.Services.AddSingleton<FileBrowser>();
         builder.Services.AddSingleton<FileMover>();
         builder.Services.AddSingleton<IFileOpener, WindowsFileOpener>();
+        if (OperatingSystem.IsWindows()) builder.Services.AddSingleton<IThumbnailMaker, WindowsThumbnailMaker>();
         replace?.Invoke(builder.Services);
 
         var app = builder.Build();

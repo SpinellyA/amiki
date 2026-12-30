@@ -1,0 +1,45 @@
+@* One file or folder in the explorer: its picture (or an icon), name and size. *@
+
+<div class="tile @(Picked ? "picked" : "")">
+    <button type="button" class="tile-open" title="@Entry.Name" @onclick="() => OnOpen.InvokeAsync()">
+        <span class="tile-picture @(Entry.IsFolder ? "folder" : "")">
+            <MudIcon Icon="@Icon" />
+            @if (HasThumbnail)
+            {
+                <FileThumbnail Place="Place" Path="@Entry.Path" />
+            }
+            @if (Entry.Kind == FileKind.Video && !Entry.IsFolder)
+            {
+                <span class="tile-badge"><MudIcon Icon="@Icons.Material.Filled.PlayArrow" Size="Size.Small" /></span>
+            }
+        </span>
+        <span class="tile-name">@Entry.Name</span>
+        <span class="tile-meta">@(Entry.IsFolder ? "Folder" : $"{FileSize.Format(Entry.Bytes)} · {When.Short(Entry.ChangedAt)}")</span>
+    </button>
+    @if (CanPick)
+    {
+        <span class="tile-pick">
+            <MudCheckBox T="bool" Value="Picked" ValueChanged="on => OnPick.InvokeAsync(on)" Size="Size.Small" Color="Color.Primary" AriaLabel="@($"Pick {Entry.Name}")" />
+        </span>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FolderEntry Entry { get; set; } = default!;
+    [Parameter, EditorRequired] public FilePlace Place { get; set; }
+    [Parameter] public bool CanPick { get; set; }
+    [Parameter] public bool Picked { get; set; }
+    [Parameter] public EventCallback OnOpen { get; set; }
+    [Parameter] public EventCallback<bool> OnPick { get; set; }
+
+    private bool HasThumbnail => !Entry.IsFolder && Entry.Kind != FileKind.Other;
+
+    private string Icon => Entry.IsFolder ? Icons.Material.Filled.Folder : Entry.Kind switch
+    {
+        FileKind.Picture => Icons.Material.Outlined.Image,
+        FileKind.Video => Icons.Material.Outlined.Movie,
+        FileKind.Music => Icons.Material.Outlined.MusicNote,
+        FileKind.Document => Icons.Material.Outlined.Description,
+        _ => Icons.Material.Outlined.InsertDriveFile,
+    };
+}

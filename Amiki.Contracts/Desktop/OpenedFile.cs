@@ -1,4 +1,4 @@
 namespace Amiki.Contracts.Desktop;
 
-/// <summary>The file the helper picked and opened.</summary>
-public sealed record OpenedFile(string Name);
+/// <param name="OnlyShown">True when it wasn't opened, just shown in its folder: Amy doesn't run programs.</param>
+public sealed record OpenedFile(string Name, bool OnlyShown = false);

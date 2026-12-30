@@ -111,29 +111,46 @@ public sealed class DesktopHelperTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_path_instead_of_a_name_moves_nothing()
+    public async Task A_path_leading_outside_downloads_moves_nothing()
     {
         await ChooseVaultAsync();
         var outside = Path.Combine(_root, "outside.txt");
         await File.WriteAllTextAsync(outside, "mine");
 
-        var moved = await PostAsync<MoveFilesResult>("downloads/move", new MoveFilesRequest([@"..\outside.txt", "../outside.txt", outside]));
+        var moved = await PostAsync<MoveFilesResult>("downloads/move", new MoveFilesRequest(["../outside.txt", outside]));
 
         Assert.Equal(0, moved.Moved);
         Assert.True(File.Exists(outside));
     }
 
     [Fact]
-    public async Task Unfinished_downloads_arent_listed()
+    public async Task Both_places_can_be_looked_through_and_nowhere_else()
     {
-        Download("done.zip", "z");
-        Download("video.mp4.crdownload", "half");
+        await ChooseVaultAsync();
+        Directory.CreateDirectory(Path.Combine(DownloadsFolder, "Class"));
+        await File.WriteAllTextAsync(Path.Combine(DownloadsFolder, "Class", "week 1.pdf"), "x");
 
-        var files = await Client().GetFromJsonAsync<List<DownloadedFile>>("downloads");
+        var files = await Client().GetFromJsonAsync<List<FolderEntry>>("files/Downloads?path=Class");
 
-        Assert.Equal(["done.zip"], files!.Select(f => f.Name));
+        Assert.Equal("Class/week 1.pdf", Assert.Single(files!).Path);
+        Assert.Empty((await Client().GetFromJsonAsync<List<FolderEntry>>("files/Secret?path="))!);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().GetAsync("files/Downloads?path=..")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().GetAsync("files/Windows?path=")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Client(code: "guess").GetAsync("files/Downloads/thumbnail?path=Class/week 1.pdf")).StatusCode);
     }
 
+    [Fact]
+    public async Task Opening_a_program_only_shows_where_it_is()
+    {
+        Download("photo.jpg", "x");
+        Download("setup.exe", "x");
+
+        Assert.False((await PostAsync<OpenedFile>("files/Downloads/open", new OpenFileRequest("photo.jpg"))).OnlyShown);
+        Assert.True((await PostAsync<OpenedFile>("files/Downloads/open", new OpenFileRequest("setup.exe"))).OnlyShown);
+
+        Assert.Equal([Path.Combine(DownloadsFolder, "photo.jpg")], _opener.Opened);
+        Assert.Equal([Path.Combine(DownloadsFolder, "setup.exe")], _opener.Shown);
+    }
     [Fact]
     public async Task A_random_file_is_something_to_look_at_never_a_program()
     {

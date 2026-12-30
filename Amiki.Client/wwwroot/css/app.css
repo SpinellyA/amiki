@@ -2792,26 +2792,147 @@ html, body {
     .wish-order .mud-icon-button-size-small { min-height: 2rem; }
 }
 
-/* ---------- Amy: the secret folder on this PC ---------- */
+/* ---------- Amy: files on this PC ---------- */
 
-.amy { display: grid; gap: 1rem; max-width: 52rem; }
-.amy .widget { height: auto; min-width: 0; }
+.amy { display: grid; gap: 0.75rem; max-width: 40rem; }
+.amy-setup { max-width: 40rem; height: auto; }
 .amy-help { max-width: 30rem; text-align: center; }
-.amy-body { padding: 0.75rem 1rem 0.5rem; }
-.amy-path { font-weight: 500; overflow-wrap: anywhere; }
-.amy-count { margin-top: 0.15rem; font-size: 0.85rem; }
+.amy-body { padding: 0 1rem 0.5rem; }
 .amy-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
-.amy-search { padding: 0.75rem 1rem; }
-.amy-files { max-height: 28rem; overflow-y: auto; border-top: 1px solid var(--mud-palette-lines-default); }
-.amy-files .module-row { height: 48px; min-height: 48px; padding-left: 0.25rem; }
 
-.amy-file {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.925rem;
+.amy-feature {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 10px;
+    background: var(--mud-palette-surface);
+    color: inherit;
+    text-decoration: none;
 }
 
-.amy-file-meta { flex-shrink: 0; font-size: 0.78rem; }
+.amy-feature:hover { border-color: var(--mud-palette-text-secondary); }
+.amy-feature-main { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: 0.85rem; }
+.amy-feature-name { font-size: 1rem; font-weight: 600; }
+
+.amy-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.amy-bar-main { flex: 1 1 14rem; min-width: 0; }
+.amy-path { font-weight: 500; overflow-wrap: anywhere; }
+.amy-count { font-size: 0.85rem; }
+
+.explorer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+.explorer-bar .mud-input-control { margin-top: 0; }
+.explorer-path { display: flex; flex: 1 1 14rem; flex-wrap: wrap; align-items: center; min-width: 0; color: var(--mud-palette-text-secondary); }
+.explorer-bar > .mud-select { flex: 0 0 8rem; }
+
+.explorer-crumb {
+    max-width: 16rem;
+    padding: 0.35rem 0.4rem;
+    overflow: hidden;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--mud-palette-primary);
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.explorer-crumb:hover { background: var(--mud-palette-action-default-hover); }
+.explorer-crumb:disabled { background: none; color: var(--mud-palette-text-primary); font-weight: 600; cursor: default; }
+
+.explorer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.5rem; }
+.explorer-more { display: flex; justify-content: center; margin-top: 1rem; }
+
+.tile { position: relative; min-width: 0; border-radius: 10px; }
+.tile:hover { background: var(--mud-palette-action-default-hover); }
+.tile.picked { background: color-mix(in srgb, var(--mud-palette-primary) 16%, transparent); box-shadow: inset 0 0 0 2px var(--mud-palette-primary); }
+
+.tile-open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    padding: 0.5rem;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tile-open:focus-visible, .explorer-crumb:focus-visible, .amy-feature:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; }
+
+.tile-picture {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-secondary);
+}
+
+.tile-picture > .mud-icon-root { font-size: 2.5rem; }
+.tile-picture.folder { color: var(--mud-palette-primary); }
+.tile-thumbnail { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.tile-thumbnail.loaded { opacity: 1; }
+
+.tile-badge {
+    position: absolute;
+    right: 0.4rem;
+    bottom: 0.4rem;
+    display: grid;
+    padding: 0.1rem;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.65);
+    color: #FFFFFF;
+}
+
+.tile-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    margin-top: 0.4rem;
+    overflow: hidden;
+    font-size: 0.85rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.tile-meta { margin-top: 0.1rem; font-size: 0.75rem; color: var(--mud-palette-text-secondary); }
+
+/* A backing keeps the checkbox visible on any picture. */
+.tile-pick { position: absolute; top: 0.75rem; left: 0.75rem; border-radius: 6px; background: color-mix(in srgb, var(--mud-palette-surface) 85%, transparent); }
+.tile-pick .mud-checkbox { margin: 0; }
+.tile-pick .mud-icon-button { padding: 4px; min-width: 0; min-height: 0; }
+
+.amy-movebar {
+    position: sticky;
+    bottom: 1rem;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: fit-content;
+    max-width: calc(100% - 5rem);
+    margin: 1rem 0 0;
+    padding: 0.5rem 0.75rem 0.5rem 1rem;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 10px;
+    background: var(--mud-palette-surface);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    font-size: 0.9rem;
+}
+
+@media (max-width: 599px) {
+    .explorer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .amy-movebar { flex-wrap: wrap; }
+}

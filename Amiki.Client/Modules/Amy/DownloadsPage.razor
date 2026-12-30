@@ -1,0 +1,64 @@
+@page "/amy/downloads"
+@inject DesktopHelper Desktop
+@inject ISnackbar Snackbar
+
+<AmyShell Title="Downloads" Subtitle="Tick files to move them into the secret folder." Page="amy/downloads">
+    @{ var ready = context is { Path: not null, Problem: null }; }
+    @if (!ready)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+            @(context.Problem ?? "Set up the secret folder first, and you can move files into it from here.")
+            <MudLink Href="amy/secret">Secret folder</MudLink>
+        </MudAlert>
+    }
+    <FileExplorer @ref="_explorer" Place="FilePlace.Downloads" TopName="Downloads" Empty="Nothing here." CanPick="ready && !_moving" @bind-Picked="_picked" />
+    @if (_picked.Count > 0)
+    {
+        <div class="amy-movebar" role="status">
+            <span>@FileSize.Count(_picked.Count) picked</span>
+            <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="_moving" OnClick="Clear">Clear</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="_moving" OnClick="MoveAsync">@(_moving ? "Moving…" : "Move to secret folder")</MudButton>
+        </div>
+    }
+</AmyShell>
+
+@code {
+    private FileExplorer? _explorer;
+    private IReadOnlySet<string> _picked = new HashSet<string>();
+    private bool _moving;
+
+    private void Clear() => _picked = new HashSet<string>();
+
+    private async Task MoveAsync()
+    {
+        _moving = true;
+        var reply = await Desktop.MoveAsync([.. _picked]);
+        _moving = false;
+        Clear();
+        await _explorer!.RefreshAsync();
+        TellProblems(reply);
+        if (reply.Value is not { Moved: > 0 } result) return;
+        Snackbar.Add($"Moved {FileSize.Count(result.Moved)}.", Severity.Normal, c =>
+        {
+            c.Action = "Undo";
+            c.ActionColor = Color.Primary;
+            c.OnClick = _ => UndoAsync();
+        });
+    }
+
+    private async Task UndoAsync()
+    {
+        var reply = await Desktop.UndoAsync();
+        if (_explorer is not null) await _explorer.RefreshAsync();
+        TellProblems(reply);
+        if (reply.Value is { Moved: > 0 } result) Snackbar.Add($"Put {FileSize.Count(result.Moved)} back in Downloads.", Severity.Normal);
+    }
+
+    private void TellProblems(DesktopReply<MoveFilesResult> reply)
+    {
+        if (reply.Problem is { } problem) Snackbar.Add(problem, Severity.Error);
+        if (reply.Value is not { Problems.Count: > 0 } result) return;
+        var more = result.Problems.Count - 1;
+        Snackbar.Add(result.Problems[0] + (more > 0 ? $" {FileSize.Count(more)} more stayed too." : ""), Severity.Warning);
+    }
+}
