@@ -5,6 +5,7 @@ using MudBlazor.Services;
 using Amiki;
 using Amiki.Data;
 using Amiki.Modules;
+using Amiki.Modules.Amy;
 using Amiki.Modules.Assistant;
 using Amiki.Modules.Diary;
 using Amiki.Modules.Finance;
@@ -54,6 +55,7 @@ builder.Services.AddWishlistModule();
 builder.Services.AddDiaryModule();
 builder.Services.AddReviewModule();
 builder.Services.AddPomodoroModule();
+builder.Services.AddAmyModule();
 
 var host = builder.Build();
 // Before anything loads: if this tab is viewing someone's Amiki, every request says so.

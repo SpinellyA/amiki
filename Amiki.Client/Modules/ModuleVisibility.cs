@@ -9,7 +9,13 @@ namespace Amiki.Modules;
 /// </summary>
 public sealed class ModuleVisibility(IEnumerable<ModuleInfo> modules, Session session, Viewing viewing, PeopleClient people)
 {
-    public IReadOnlyList<ModuleInfo> All { get; } = [.. modules.OrderBy(m => m.Order)];
+    private readonly List<ModuleInfo> _modules = [.. modules.OrderBy(m => m.Order)];
+
+    /// <summary>Every module there is for you, hidden or not.</summary>
+    public IReadOnlyList<ModuleInfo> All => [.. _modules.Where(m => !m.OwnerOnly || IsOwnersOwn)];
+
+    /// <summary>The owner, looking at their own Amiki.</summary>
+    public bool IsOwnersOwn => session.Current is { IsOwner: true } && !viewing.IsViewing;
 
     public IEnumerable<ModuleInfo> Visible => All.Where(m => IsVisible(m.Href));
 

@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Amiki.Application", "Amiki.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Amiki.Infrastructure", "Amiki.Infrastructure\Amiki.Infrastructure.csproj", "{CA031E16-1D59-4AAE-8E96-296A3206717C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Amiki.Desktop", "Amiki.Desktop\Amiki.Desktop.csproj", "{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -111,6 +113,18 @@ Global
 		{CA031E16-1D59-4AAE-8E96-296A3206717C}.Release|x64.Build.0 = Release|Any CPU
 		{CA031E16-1D59-4AAE-8E96-296A3206717C}.Release|x86.ActiveCfg = Release|Any CPU
 		{CA031E16-1D59-4AAE-8E96-296A3206717C}.Release|x86.Build.0 = Release|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Debug|x64.Build.0 = Debug|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Debug|x86.Build.0 = Debug|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Release|x64.ActiveCfg = Release|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Release|x64.Build.0 = Release|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Release|x86.ActiveCfg = Release|Any CPU
+		{64CF2E11-74FD-4263-87C0-EA3D7A11F91F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

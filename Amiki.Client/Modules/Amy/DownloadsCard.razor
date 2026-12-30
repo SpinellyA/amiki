@@ -1,0 +1,95 @@
+@* What's in Downloads: tick some and move them into the secret folder, with Undo. *@
+@inject DesktopHelper Desktop
+@inject ISnackbar Snackbar
+
+<MudPaper Outlined="true" Class="widget">
+    <div class="widget-head">
+        <MudIcon Icon="@Icons.Material.Outlined.Download" Size="Size.Small" />
+        <span>Downloads</span>
+        <span class="muted widget-hint">@Files.Count</span>
+        <MudSpacer />
+        <MudIconButton Icon="@Icons.Material.Outlined.Refresh" Size="Size.Small" aria-label="Look again" title="Look again" OnClick="() => Changed.InvokeAsync()" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="_busy || Picked.Count == 0" OnClick="MoveAsync">
+            @(_busy ? "Moving…" : Picked.Count == 0 ? "Move to secret" : $"Move {Picked.Count} to secret")
+        </MudButton>
+    </div>
+
+    @if (Files.Count == 0)
+    {
+        <MudText Typo="Typo.body2" Class="muted pa-4">Nothing in Downloads.</MudText>
+    }
+    else
+    {
+        <div class="amy-search">
+            <MudTextField T="string" @bind-Value="_search" Immediate="true" Placeholder="Search" Clearable="true" Margin="Margin.Dense"
+                          Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+        </div>
+        <div class="task-list amy-files">
+            <Virtualize Items="Shown" Context="file" ItemSize="48">
+                <label class="module-row" @key="file.Name">
+                    <MudCheckBox T="bool" Value="_ticked.Contains(file.Name)" ValueChanged="on => Tick(file.Name, on)" Size="Size.Small"
+                                 Color="Color.Primary" Disabled="_busy" AriaLabel="@file.Name" />
+                    <span class="amy-file" title="@file.Name">@file.Name</span>
+                    <span class="muted amy-file-meta">@FileSize.Format(file.Bytes) · @When.Short(file.ChangedAt)</span>
+                </label>
+            </Virtualize>
+        </div>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public List<DownloadedFile> Files { get; set; } = [];
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private readonly HashSet<string> _ticked = [];
+    private string? _search;
+    private bool _busy;
+
+    private List<DownloadedFile> Shown => string.IsNullOrWhiteSpace(_search)
+        ? Files
+        : [.. Files.Where(f => f.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase))];
+
+    // Only what's still there: a ticked file may have gone since.
+    private List<string> Picked => [.. Files.Select(f => f.Name).Where(_ticked.Contains)];
+
+    private void Tick(string name, bool on)
+    {
+        if (on) _ticked.Add(name);
+        else _ticked.Remove(name);
+    }
+
+    private async Task MoveAsync()
+    {
+        _busy = true;
+        var reply = await Desktop.MoveAsync(Picked);
+        _busy = false;
+        _ticked.Clear();
+        await Changed.InvokeAsync();
+        TellProblems(reply);
+        if (reply.Value is not { Moved: > 0 } result) return;
+        Snackbar.Add($"Moved {Count(result.Moved)}.", Severity.Normal, c =>
+        {
+            c.Action = "Undo";
+            c.ActionColor = Color.Primary;
+            c.OnClick = _ => UndoAsync();
+        });
+    }
+
+    private async Task UndoAsync()
+    {
+        var reply = await Desktop.UndoAsync();
+        await Changed.InvokeAsync();
+        TellProblems(reply);
+        if (reply.Value is { Moved: > 0 } result) Snackbar.Add($"Put {Count(result.Moved)} back in Downloads.", Severity.Normal);
+    }
+
+    private void TellProblems(DesktopReply<MoveFilesResult> reply)
+    {
+        if (reply.Problem is { } problem) Snackbar.Add(problem, Severity.Error);
+        if (reply.Value is not { Problems.Count: > 0 } result) return;
+        var more = result.Problems.Count - 1;
+        Snackbar.Add(result.Problems[0] + (more > 0 ? $" {Count(more)} more stayed too." : ""), Severity.Warning);
+    }
+
+    private static string Count(int files) => $"{files} file{(files == 1 ? "" : "s")}";
+}

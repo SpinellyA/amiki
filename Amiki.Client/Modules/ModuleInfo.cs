@@ -8,6 +8,7 @@ namespace Amiki.Modules;
 /// <param name="Href">Its page, and also its name when someone hides it, so don't change it lightly.</param>
 /// <param name="Overlay">Optional component rendered on every page (e.g. Inbox's quick-capture button). Gone while the module is hidden.</param>
 /// <param name="Background">Optional component on every page that shows nothing and keeps working even while the module is hidden.</param>
+/// <param name="OwnerOnly">Only the owner sees it, and only in their own Amiki.</param>
 /// <param name="Section">Which heading of the side nav it's listed under.</param>
 public sealed record ModuleInfo(
     string Name,
@@ -17,7 +18,8 @@ public sealed record ModuleInfo(
     IReadOnlyList<WidgetInfo>? Widgets = null,
     Type? Overlay = null,
     Type? Background = null,
-    NavSection Section = NavSection.Plan);
+    NavSection Section = NavSection.Plan,
+    bool OwnerOnly = false);
 
 /// <param name="Span">Width on the 12-column dashboard grid at desktop size.</param>
 public sealed record WidgetInfo(Type Component, int Span = 6);

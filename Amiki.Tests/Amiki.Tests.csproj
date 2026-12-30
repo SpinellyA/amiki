@@ -41,6 +41,7 @@
     <ProjectReference Include="..\Amiki.Api\Amiki.Api.csproj" />
     <ProjectReference Include="..\Amiki.Application\Amiki.Application.csproj" />
     <ProjectReference Include="..\Amiki.Infrastructure\Amiki.Infrastructure.csproj" />
+    <ProjectReference Include="..\Amiki.Desktop\Amiki.Desktop.csproj" />
   </ItemGroup>
 
 </Project>

@@ -2791,3 +2791,27 @@ html, body {
     .mud-chip .mud-icon-button-size-small { min-width: 0; min-height: 0; }
     .wish-order .mud-icon-button-size-small { min-height: 2rem; }
 }
+
+/* ---------- Amy: the secret folder on this PC ---------- */
+
+.amy { display: grid; gap: 1rem; max-width: 52rem; }
+.amy .widget { height: auto; min-width: 0; }
+.amy-help { max-width: 30rem; text-align: center; }
+.amy-body { padding: 0.75rem 1rem 0.5rem; }
+.amy-path { font-weight: 500; overflow-wrap: anywhere; }
+.amy-count { margin-top: 0.15rem; font-size: 0.85rem; }
+.amy-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.amy-search { padding: 0.75rem 1rem; }
+.amy-files { max-height: 28rem; overflow-y: auto; border-top: 1px solid var(--mud-palette-lines-default); }
+.amy-files .module-row { height: 48px; min-height: 48px; padding-left: 0.25rem; }
+
+.amy-file {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.925rem;
+}
+
+.amy-file-meta { flex-shrink: 0; font-size: 0.78rem; }

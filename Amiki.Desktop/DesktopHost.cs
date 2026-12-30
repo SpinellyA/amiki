@@ -1,0 +1,37 @@
+using System.Net;
+using Amiki.Desktop.Files;
+using Amiki.Desktop.Security;
+using Amiki.Desktop.Settings;
+
+namespace Amiki.Desktop;
+
+/// <summary>
+/// Puts the helper together. A new ability is a new folder with its own endpoints, mapped here;
+/// all of them sit behind <see cref="RequestGuard"/>.
+/// </summary>
+public static class DesktopHost
+{
+    /// <param name="replace">Tests swap in their own folders and file opener here.</param>
+    public static WebApplication Build(DesktopOptions options, DesktopSettingsFile settings, Action<IServiceCollection>? replace = null)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
+        builder.Logging.SetMinimumLevel(LogLevel.Warning);
+        // Loopback: other devices, even on the same Wi-Fi, can't connect.
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, options.Port));
+
+        builder.Services.AddSingleton(options);
+        builder.Services.AddSingleton(settings);
+        builder.Services.AddSingleton(ProtectedPlaces.OnThisPc());
+        builder.Services.AddSingleton<FolderRules>();
+        builder.Services.AddSingleton<SecretFolder>();
+        builder.Services.AddSingleton(new Downloads(options.Downloads));
+        builder.Services.AddSingleton<FileMover>();
+        builder.Services.AddSingleton<IFileOpener, WindowsFileOpener>();
+        replace?.Invoke(builder.Services);
+
+        var app = builder.Build();
+        app.UseMiddleware<RequestGuard>();
+        app.MapFiles();
+        return app;
+    }
+}
