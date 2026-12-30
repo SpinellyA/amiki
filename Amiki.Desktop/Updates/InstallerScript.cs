@@ -6,7 +6,7 @@ namespace Amiki.Desktop.Updates;
 /// <summary>Runs "install.ps1 -Update" from the folder Amy was installed from. Nothing in it comes from the web page.</summary>
 public sealed class InstallerScript(DesktopOptions options) : IUpdateScript
 {
-    public async Task<string?> RunAsync()
+    public async Task<string?> RunAsync(bool showWindow)
     {
         if (options.Source is not { } source) return "This Amy wasn't installed with install.ps1, so she can't update herself.";
         var script = Path.Combine(source, "install.ps1");
@@ -16,6 +16,7 @@ public sealed class InstallerScript(DesktopOptions options) : IUpdateScript
         var start = new ProcessStartInfo("powershell.exe") { WorkingDirectory = source, CreateNoWindow = true, UseShellExecute = false };
         foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Update" })
             start.ArgumentList.Add(argument);
+        if (showWindow) start.ArgumentList.Add("-ShowWindow");
         try
         {
             using var process = Process.Start(start)!;

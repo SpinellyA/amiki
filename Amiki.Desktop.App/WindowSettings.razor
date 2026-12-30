@@ -1,0 +1,19 @@
+@* On Amy's first page, but only in her window: things that are about the program itself. *@
+<div class="amy-feature">
+    <MudIcon Icon="@Icons.Material.Outlined.PowerSettingsNew" />
+    <span class="amy-feature-main">
+        <span class="amy-feature-name">Start with Windows</span>
+        <span class="muted">She waits quietly next to the clock, so Amiki can always reach her.</span>
+    </span>
+    <MudSwitch T="bool" Value="_on" ValueChanged="Set" Color="Color.Primary" aria-label="Start with Windows" />
+</div>
+
+@code {
+    private bool _on = StartWithWindows.IsOn;
+
+    private void Set(bool on)
+    {
+        StartWithWindows.Set(on);
+        _on = StartWithWindows.IsOn;
+    }
+}

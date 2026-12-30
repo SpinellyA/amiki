@@ -15,9 +15,13 @@ Amiki.Application     Use cases per feature (Entities/, Finance/, Assistant/, Pe
                       ports they need: IAmikiDb, ICurrentUser, ILanguageModel, ISecretProtector...
 Amiki.Infrastructure  EF Core (AmikiDb, migrations), Gemini, data protection, dev seed.
 Amiki.Api             Thin HTTP: endpoints, auth, middleware, composition root.
+Amiki.Ui              Razor pages and styles shown in more than one place: Amy's pages, the theme,
+                      app.css. Used by the website and by Amy's window.
 Amiki.Client          Blazor WASM (MudBlazor).
-Amiki.Desktop         Amy: Amiki's helper on the owner's Windows PC, never on the server.
-                      Only the browser on that PC talks to it (127.0.0.1 + private code).
+Amiki.Desktop         Amy: Amiki's helper on the owner's Windows PC, never on the server. What she
+                      does, without a window. Only that PC talks to her (127.0.0.1 + private code).
+Amiki.Desktop.App     Amy's window (WPF + BlazorWebView showing Amiki.Ui), tray icon and installer.
+                      Windows only; a wrapper with no rules of its own.
 Amiki.Tests           xUnit: unit tests + integration tests (Testcontainers Postgres).
 ```
 
@@ -47,7 +51,7 @@ Project references enforce it: Domain code can't see EF Core because it doesn't 
   Api turns that into HTTP with `ToHttp()`. Use cases never know about HTTP.
 - Tests: unit tests for Domain/Application; integration tests in Amiki.Tests/Integration run the
   real API on a throwaway Postgres (needs Docker running).
-- Changed anything in Amiki.Desktop or Contracts/Desktop? Raise `DesktopVersion.Current` by one in
+- Changed anything in Amiki.Desktop, Amiki.Desktop.App, Amiki.Ui or Contracts/Desktop? Raise `DesktopVersion.Current` by one in
   the same commit: it's how Amiki knows to say "Amy needs an update".
 - No static mutable state; use an injected singleton.
 - Time comes from the injected `TimeProvider` (set to Amiki's time zone), never `DateTime.Now`

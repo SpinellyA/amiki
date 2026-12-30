@@ -50,13 +50,21 @@ else
 
     private int Version => Info?.Version ?? 0;
 
-    public async Task StartAsync()
+    public Task StartAsync() => FollowAsync(start: true);
+
+    // Started from the tray icon or another tab: show it here too.
+    protected override void OnParametersSet()
+    {
+        if (Info is { Updating: true }) _ = FollowAsync(start: false);
+    }
+
+    private async Task FollowAsync(bool start)
     {
         if (_updating) return;
         var before = Info;
         (_updating, _problem) = (true, null);
         StateHasChanged();
-        try { _problem = (await Desktop.UpdateAsync()).Problem ?? await WaitAsync(before?.Run); }
+        try { _problem = (start ? (await Desktop.UpdateAsync()).Problem : null) ?? await WaitAsync(before?.Run); }
         catch (OperationCanceledException) { return; } // left the page; Amy carries on
         _updating = false;
         await OnUpdated.InvokeAsync();

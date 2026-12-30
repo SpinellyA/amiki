@@ -14,8 +14,8 @@ namespace Amiki.Desktop;
 /// </summary>
 public static class DesktopHost
 {
-    /// <param name="replace">Tests swap in their own folders and file opener here.</param>
-    public static WebApplication Build(DesktopOptions options, DesktopSettingsFile settings, Action<IServiceCollection>? replace = null)
+    /// <param name="add">The window adds itself here; tests swap in their own folders and file opener.</param>
+    public static WebApplication Build(DesktopOptions options, DesktopSettingsFile settings, Action<IServiceCollection> add)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
@@ -41,7 +41,7 @@ public static class DesktopHost
         builder.Services.AddSingleton<IUpdateScript, InstallerScript>();
         builder.Services.AddSingleton<IFileOpener, WindowsFileOpener>();
         if (OperatingSystem.IsWindows()) builder.Services.AddSingleton<IThumbnailMaker, WindowsThumbnailMaker>();
-        replace?.Invoke(builder.Services);
+        add(builder.Services);
 
         var app = builder.Build();
         app.UseMiddleware<RequestGuard>();

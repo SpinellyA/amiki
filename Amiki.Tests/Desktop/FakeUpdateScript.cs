@@ -9,9 +9,12 @@ public sealed class FakeUpdateScript : IUpdateScript
 
     public int Runs { get; private set; }
 
-    public Task<string?> RunAsync()
+    public bool ShowedWindow { get; private set; }
+
+    public Task<string?> RunAsync(bool showWindow)
     {
         Runs++;
+        ShowedWindow = showWindow;
         return _end.Task;
     }
 

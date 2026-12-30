@@ -4,7 +4,7 @@ using Amiki.Desktop.Encryption;
 namespace Amiki.Desktop.Updates;
 
 /// <summary>Knows which Amy this is and starts an update, one at a time.</summary>
-public sealed class Updater(IUpdateScript script, EncryptionJob job)
+public sealed class Updater(IUpdateScript script, EncryptionJob job, IWindowState window)
 {
     private readonly Lock _lock = new();
     private readonly Guid _run = Guid.NewGuid();
@@ -26,7 +26,7 @@ public sealed class Updater(IUpdateScript script, EncryptionJob job)
         {
             if (!_update.IsCompleted) return null;
             if (job.Running) return "Pause the encryption first.";
-            _update = script.RunAsync();
+            _update = script.RunAsync(window.IsOpen);
             return null;
         }
     }

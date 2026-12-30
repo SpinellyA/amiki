@@ -1,5 +1,5 @@
 @* What every Amy page shares: title, tabs, and what to do when she can't be reached. *@
-@inject ModuleVisibility Modules
+@inject IAmyConnection Connection
 @inject DesktopHelper Desktop
 
 <PageTitle>@(Title == "Amy" ? "Amy · Amiki" : $"{Title} · Amy · Amiki")</PageTitle>
@@ -10,16 +10,16 @@
         <MudText Typo="Typo.body2" Class="muted">@Subtitle</MudText>
     </div>
     <div class="head-actions">
-        <ViewSwitch Views="AmyModule.Views" Current="@Page" />
+        <ViewSwitch Views="AmyViews.All" Current="@Page" />
     </div>
 </div>
 
-@if (Modules.IsOwnersOwn)
+@if (Connection.Allowed)
 {
     <AmyUpdate @ref="_update" Info="Info" Connected="_connected" OnUpdated="LoadAsync" />
 }
 
-@if (!Modules.IsOwnersOwn)
+@if (!Connection.Allowed)
 {
     <div class="empty">
         <MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Large" />
@@ -37,7 +37,7 @@ else if (_folder is null)
         <MudText Typo="Typo.body1">@(NeedsCode ? "This browser hasn't met Amy yet." : "Amy isn't answering on this device.")</MudText>
         <MudText Typo="Typo.body2" Class="amy-help">
             @(NeedsCode
-                ? "Start Amy from the Start menu. She opens Amiki and connects it."
+                ? "Open Amy from the Start menu, then click Open Amiki in her window. That connects this browser."
                 : "She lives on the PC where you installed her. Start her from the Start menu. If your browser asks whether Amiki may reach apps on this device, allow it.")
         </MudText>
         <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LoadAsync">Try again</MudButton>
@@ -75,7 +75,7 @@ else
     /// <summary>Asks Amy again, after something changed.</summary>
     public async Task LoadAsync()
     {
-        if (!Modules.IsOwnersOwn) return;
+        if (!Connection.Allowed) return;
         var about = await Desktop.AboutAsync();
         (Info, _connected) = (about.Value, about.Link == DesktopLink.Connected);
         var reply = await Desktop.FolderAsync();

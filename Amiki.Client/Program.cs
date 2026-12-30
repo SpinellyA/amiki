@@ -1,7 +1,6 @@
 using Amiki.Modules.Clock;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using MudBlazor.Services;
 using Amiki;
 using Amiki.Data;
 using Amiki.Modules;
@@ -20,16 +19,8 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-builder.Services.AddMudServices(config =>
-{
-    config.SnackbarConfiguration.PositionClass = MudBlazor.Defaults.Classes.Position.BottomLeft;
-    // About 4.5 seconds on screen in total: long enough to hit Undo, short enough to get out of the way.
-    config.SnackbarConfiguration.VisibleStateDuration = 4000;
-    config.SnackbarConfiguration.ShowTransitionDuration = 200;
-    config.SnackbarConfiguration.HideTransitionDuration = 300;
-    // MudBlazor keeps snackbars with a button (our "Undo") open until clicked unless told otherwise.
-    config.SnackbarConfiguration.RequireInteraction = false;
-});
+builder.Services.AddAmikiUi();
+builder.Services.AddSingleton<IDeviceStorage, BrowserStorage>();
 
 // The API serves this app, so it lives at the same address.
 var http = new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) };
@@ -40,7 +31,6 @@ builder.Services.AddSingleton<PeopleClient>();
 builder.Services.AddSingleton<Session>();
 builder.Services.AddSingleton<SyncQueue>();
 builder.Services.AddSingleton<DataSync>();
-builder.Services.AddSingleton<DevicePreferences>();
 
 builder.Services.AddSingleton<ModuleVisibility>();
 

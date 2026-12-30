@@ -11,12 +11,8 @@ namespace Amiki.Modules.Amy;
 /// Talks to Amy, the program on this same PC. It has its own HttpClient on purpose: nothing
 /// about your files goes through Amiki's server, and Amy's private code is never sent there.
 /// </summary>
-public sealed class DesktopHelper(IJSRuntime js)
+public sealed class DesktopHelper(IJSRuntime js, IAmyConnection connection)
 {
-    // Under "amiki.cache", which is wiped when you sign out or your session ends: whoever signs in
-    // next in this browser doesn't inherit Amy.
-    private const string CodeKey = "amiki.cache.desktop-code";
-
     // Moving big files to another drive can take a while.
     private readonly HttpClient _http = new() { BaseAddress = new Uri(DesktopAddress.Url), Timeout = Timeout.InfiniteTimeSpan };
     private Task<IJSObjectReference>? _script;
@@ -71,7 +67,12 @@ public sealed class DesktopHelper(IJSRuntime js)
     public Task<DesktopReply<EncryptionProgress>> EncryptionProgressAsync() => SendAsync<EncryptionProgress>(HttpMethod.Get, "encryption/progress");
 
     /// <param name="view">Where Amy said the file can be seen.</param>
-    public Task<string> ReadTextAsync(string view) => _http.GetStringAsync(view);
+    public async Task<string> ReadTextAsync(string view)
+    {
+        using var request = NewRequest(HttpMethod.Get, view);
+        using var response = await _http.SendAsync(request);
+        return await response.EnsureSuccessStatusCode().Content.ReadAsStringAsync();
+    }
 
     /// <summary>Loads a file into the browser's memory and returns an address for it, to be forgotten after use.</summary>
     public async Task<string> LoadDocumentAsync(string view) => await (await ScriptAsync()).InvokeAsync<string>("loadDocument", DesktopAddress.Url + view);
@@ -87,18 +88,23 @@ public sealed class DesktopHelper(IJSRuntime js)
 
     public async Task ForgetThumbnailAsync(ElementReference img) => await (await ScriptAsync()).InvokeVoidAsync("forget", img);
 
-    /// <summary>Remembers Amy's code in this browser.</summary>
-    public ValueTask PairAsync(string code) => js.InvokeVoidAsync("localStorage.setItem", CodeKey, code);
+    private async Task<string> CodeAsync() => await connection.CodeAsync() ?? "none";
 
-    private async Task<string> CodeAsync() => await js.InvokeAsync<string?>("localStorage.getItem", CodeKey) ?? "none";
+    private Task<IJSObjectReference> ScriptAsync() => _script ??= js.InvokeAsync<IJSObjectReference>("import", "./_content/Amiki.Ui/js/amy.js").AsTask();
 
-    private Task<IJSObjectReference> ScriptAsync() => _script ??= js.InvokeAsync<IJSObjectReference>("import", "./js/amy.js").AsTask();
+    // A browser says by itself which site is calling; her own window has to do it here.
+    private HttpRequestMessage NewRequest(HttpMethod method, string path)
+    {
+        var request = new HttpRequestMessage(method, path);
+        if (connection.InAmysWindow) request.Headers.Add("Origin", DesktopAddress.WindowOrigin);
+        return request;
+    }
 
     private async Task<DesktopReply<T>> SendAsync<T>(HttpMethod method, string path, object? body = null)
     {
         try
         {
-            using var request = new HttpRequestMessage(method, path);
+            using var request = NewRequest(method, path);
             request.Headers.Add(DesktopAddress.CodeHeader, await CodeAsync());
             if (body is not null) request.Content = JsonContent.Create(body, body.GetType());
 

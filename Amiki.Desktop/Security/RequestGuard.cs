@@ -9,21 +9,22 @@ namespace Amiki.Desktop.Security;
 /// <summary>
 /// Any website you visit can try to call a program on your PC, so every request has to pass all of:
 ///   - it's addressed to this PC by number (a website can't point its own name at the helper);
-///   - the browser says it comes from your Amiki;
+///   - the browser says it comes from your Amiki, or from Amy's own window;
 ///   - it carries the private code, or a ticket for the one file it asks to see.
 /// </summary>
 public sealed class RequestGuard(RequestDelegate next, DesktopOptions options, DesktopSettingsFile settings, ViewTickets tickets)
 {
     public async Task InvokeAsync(HttpContext http)
     {
-        if (http.Request.Host.Host != "127.0.0.1" || http.Request.Headers.Origin != options.Origin)
+        var origin = http.Request.Headers.Origin.ToString();
+        if (http.Request.Host.Host != "127.0.0.1" || (origin != options.Origin && origin != DesktopAddress.WindowOrigin))
         {
             http.Response.StatusCode = StatusCodes.Status403Forbidden;
             return;
         }
 
         var headers = http.Response.Headers;
-        headers.AccessControlAllowOrigin = options.Origin;
+        headers.AccessControlAllowOrigin = origin;
         headers.Vary = "Origin";
         headers.CacheControl = "no-store";
 

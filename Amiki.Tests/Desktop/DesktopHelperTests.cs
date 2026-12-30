@@ -38,6 +38,7 @@ public sealed class DesktopHelperTests : IAsyncLifetime
             services.AddSingleton<IFileOpener>(_opener);
             services.AddSingleton<IThumbnailMaker, FakeThumbnails>();
             services.AddSingleton<IUpdateScript>(_update);
+            services.AddSingleton<IWindowState>(new FakeWindow { IsOpen = true });
         });
         await _app.StartAsync();
     }
@@ -52,6 +53,8 @@ public sealed class DesktopHelperTests : IAsyncLifetime
     public async Task Only_your_amiki_with_the_code_gets_an_answer()
     {
         Assert.Equal(HttpStatusCode.OK, (await Client().GetAsync("folder")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Client(origin: DesktopAddress.WindowOrigin).GetAsync("folder")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Client(code: "guess", origin: DesktopAddress.WindowOrigin).GetAsync("folder")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Client(code: "guess").GetAsync("folder")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Client(code: null).GetAsync("folder")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Client(origin: "https://evil.example").GetAsync("folder")).StatusCode);
@@ -262,6 +265,7 @@ public sealed class DesktopHelperTests : IAsyncLifetime
         (await Client().PostAsync("update", null)).EnsureSuccessStatusCode();
         (await Client().PostAsync("update", null)).EnsureSuccessStatusCode();
         Assert.Equal(1, _update.Runs);
+        Assert.True(_update.ShowedWindow);
         Assert.True((await Client().GetFromJsonAsync<AmyInfo>("about"))!.Updating);
 
         _update.Fail("It didn't build.");
@@ -272,7 +276,7 @@ public sealed class DesktopHelperTests : IAsyncLifetime
     public async Task An_amy_that_wasnt_installed_says_she_cant_update()
     {
         var script = new InstallerScript(new DesktopOptions(new Uri(Amiki), DownloadsFolder));
-        Assert.Contains("install.ps1", await script.RunAsync());
+        Assert.Contains("install.ps1", await script.RunAsync(showWindow: false));
     }
 
     [Fact]

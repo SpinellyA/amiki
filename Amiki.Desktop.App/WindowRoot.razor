@@ -1,0 +1,7 @@
+@* The pages in Amy's window: the ones from Amiki.Ui, in her own frame. *@
+<Router AppAssembly="@typeof(AmyPage).Assembly">
+    <Found Context="route">
+        <RouteView RouteData="@route" DefaultLayout="@typeof(WindowLayout)" />
+        <FocusOnNavigate RouteData="@route" Selector="h1" />
+    </Found>
+</Router>

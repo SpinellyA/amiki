@@ -1,9 +1,9 @@
 @page "/amy"
 @inject DesktopHelper Desktop
-@inject NavigationManager Nav
-@inject ModuleVisibility Modules
+@inject IAmyConnection Connection
+@inject IEnumerable<AmyPanel> Panels
 
-@if (_paired)
+@if (_ready)
 {
     <AmyShell @ref="_shell" Title="Amy" Subtitle="Amiki's helper on this PC. Amiki asks, Amy does it here." Page="amy">
         <div class="amy">
@@ -15,6 +15,12 @@
                 </span>
                 <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
             </a>
+            @if (context.Encryption is { State: EncryptionState.Unlocked })
+            {
+                <div class="amy-actions amy-quick">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Lock" OnClick="LockAsync">Lock the secret folder</MudButton>
+                </div>
+            }
             <a href="amy/downloads" class="amy-feature">
                 <MudIcon Icon="@Icons.Material.Outlined.Download" />
                 <span class="amy-feature-main">
@@ -24,6 +30,10 @@
                 <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
             </a>
             <MudText Typo="Typo.body2" Class="muted">Amy can only reach these two folders. Your files and their names stay on this PC: they never go to Amiki's server.</MudText>
+            @foreach (var panel in Panels)
+            {
+                <DynamicComponent Type="panel.Component" />
+            }
             <div class="amy-version">
                 <span class="muted">Version @(_shell?.Info?.Version.ToString() ?? "unknown")</span>
                 @if (_shell?.Info?.Version == DesktopVersion.Current)
@@ -38,19 +48,18 @@
 
 @code {
     private AmyShell? _shell;
-    private bool _paired;
+    private bool _ready;
 
-    // Amy opens this page as amy#code=...; keep the code (only for the owner) and take it out of the address bar.
     protected override async Task OnInitializedAsync()
     {
-        const string mark = "#code=";
-        var at = Nav.Uri.IndexOf(mark, StringComparison.Ordinal);
-        if (at >= 0)
-        {
-            if (Modules.IsOwnersOwn) await Desktop.PairAsync(Nav.Uri[(at + mark.Length)..]);
-            Nav.NavigateTo("amy", replace: true);
-        }
-        _paired = true;
+        await Connection.PrepareAsync();
+        _ready = true;
+    }
+
+    private async Task LockAsync()
+    {
+        await Desktop.LockAsync();
+        await _shell!.LoadAsync();
     }
 
     private static string SecretLine(SecretFolderStatus folder) =>

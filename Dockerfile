@@ -9,6 +9,7 @@ COPY Amiki.Domain/Amiki.Domain.csproj Amiki.Domain/
 COPY Amiki.Contracts/Amiki.Contracts.csproj Amiki.Contracts/
 COPY Amiki.Application/Amiki.Application.csproj Amiki.Application/
 COPY Amiki.Infrastructure/Amiki.Infrastructure.csproj Amiki.Infrastructure/
+COPY Amiki.Ui/Amiki.Ui.csproj Amiki.Ui/
 COPY Amiki.Client/Amiki.Client.csproj Amiki.Client/
 COPY Amiki.Api/Amiki.Api.csproj Amiki.Api/
 RUN dotnet restore Amiki.Api/Amiki.Api.csproj

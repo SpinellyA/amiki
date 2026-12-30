@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Amiki.Domain\Amiki.Domain.csproj" />
     <ProjectReference Include="..\Amiki.Contracts\Amiki.Contracts.csproj" />
+    <ProjectReference Include="..\Amiki.Ui\Amiki.Ui.csproj" />
   </ItemGroup>
 
   <!-- The shared domain and wire types, used all over the app. -->

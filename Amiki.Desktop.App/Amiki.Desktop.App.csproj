@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- Amy as you see her: her window and tray icon. The pages come from Amiki.Ui, the work from Amiki.Desktop. -->
+  <PropertyGroup>
+    <!-- The Windows version is needed by the web view inside the window; it runs on any newer one too. -->
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Amy</AssemblyName>
+    <RootNamespace>Amiki.Desktop.App</RootNamespace>
+    <ApplicationIcon>amy.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- WPF for the window; Windows Forms only because WPF has no tray icon. -->
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Wpf" Version="10.0.130" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Amiki.Desktop\Amiki.Desktop.csproj" />
+    <ProjectReference Include="..\Amiki.Ui\Amiki.Ui.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Its own name, so it can't be confused with the API's appsettings.json. -->
+    <Content Update="desktop.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="amy.ico" LogicalName="amy.ico" />
+  </ItemGroup>
+
+</Project>

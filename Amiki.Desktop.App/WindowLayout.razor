@@ -1,0 +1,36 @@
+@inherits LayoutComponentBase
+@inject AmikiWebsite Website
+@inject DevicePreferences Preferences
+
+<MudThemeProvider Theme="AmikiTheme.Theme" IsDarkMode="IsDark" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="0" Dense="true" Class="appbar">
+        <a href="amy" class="brand" title="Amy">amy</a>
+        <MudSpacer />
+        <MudButton Color="Color.Inherit" Size="Size.Small" StartIcon="@Icons.Material.Outlined.OpenInNew" OnClick="Website.Open">Open Amiki</MudButton>
+        <MudIconButton Icon="@(IsDark ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
+                       Color="Color.Inherit" aria-label="@(IsDark ? "Switch to light mode" : "Switch to dark mode")" OnClick="ToggleTheme" />
+    </MudAppBar>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.Large" Class="page">@Body</MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private const string ThemeKey = "theme";
+    private ThemeMode _mode;
+
+    private bool IsDark => _mode == ThemeMode.Dark;
+
+    protected override void OnInitialized() => _mode = Preferences.Get(ThemeKey, ThemeMode.Dark);
+
+    private void ToggleTheme()
+    {
+        _mode = IsDark ? ThemeMode.Light : ThemeMode.Dark;
+        Preferences.Set(ThemeKey, _mode);
+    }
+}
