@@ -1,4 +1,5 @@
 using System.Net;
+using Amiki.Desktop.Encryption;
 using Amiki.Desktop.Files;
 using Amiki.Desktop.Security;
 using Amiki.Desktop.Settings;
@@ -25,7 +26,15 @@ public static class DesktopHost
         builder.Services.AddSingleton(ProtectedPlaces.OnThisPc());
         builder.Services.AddSingleton<FolderRules>();
         builder.Services.AddSingleton<SecretFolder>();
-        builder.Services.AddSingleton<FileBrowser>();
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<KeyFiles>();
+        builder.Services.AddSingleton<ViewTickets>();
+        builder.Services.AddSingleton<TemporaryCopies>();
+        builder.Services.AddSingleton<Vault>();
+        builder.Services.AddSingleton<EncryptionJob>();
+        builder.Services.AddSingleton<AutoLock>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<AutoLock>());
+        builder.Services.AddSingleton<Places>();
         builder.Services.AddSingleton<FileMover>();
         builder.Services.AddSingleton<IFileOpener, WindowsFileOpener>();
         if (OperatingSystem.IsWindows()) builder.Services.AddSingleton<IThumbnailMaker, WindowsThumbnailMaker>();
@@ -34,6 +43,7 @@ public static class DesktopHost
         var app = builder.Build();
         app.UseMiddleware<RequestGuard>();
         app.MapFiles();
+        app.MapEncryption();
         return app;
     }
 }

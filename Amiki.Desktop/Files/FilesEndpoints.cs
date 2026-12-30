@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using Amiki.Contracts.Desktop;
-using Amiki.Desktop.Thumbnails;
+using Amiki.Desktop.Encryption;
 
 namespace Amiki.Desktop.Files;
 
@@ -12,7 +12,8 @@ namespace Amiki.Desktop.Files;
 ///   POST /folder/open-random        open one of its files
 ///   GET  /files/{place}?path=       what's in one of its folders
 ///   GET  /files/{place}/thumbnail?path=
-///   POST /files/{place}/open        open a file, or show it in its folder when it isn't something to look at
+///   POST /files/{place}/open        open a file (see OpenedAs for the ways that can go)
+///   POST /files/secret/take-out     move files from the secret folder to Downloads
 ///   POST /downloads/move            move files into the secret folder
 ///   POST /downloads/undo            put the last batch back
 /// </summary>
@@ -20,10 +21,15 @@ public static class FilesEndpoints
 {
     public static void MapFiles(this WebApplication app)
     {
-        app.MapGet("/folder", (SecretFolder secret) => secret.Status());
+        app.MapGet("/folder", (Vault vault) => vault.Status());
 
-        app.MapPut("/folder", (SetFolderRequest request, SecretFolder secret) =>
-            secret.Choose(request.Path) is { } problem ? No(problem) : Results.Ok(secret.Status()));
+        app.MapPut("/folder", async (SetFolderRequest request, SecretFolder secret, Vault vault, EncryptionJob job) =>
+        {
+            if (job.Running) return No("Pause the encryption first.");
+            if (secret.Choose(request.Path) is { } problem) return No(problem);
+            await vault.LockAsync();
+            return Results.Ok(vault.Status());
+        });
 
         app.MapPost("/folder/open", (SecretFolder secret, IFileOpener opener) =>
         {
@@ -32,55 +38,47 @@ public static class FilesEndpoints
             return Results.NoContent();
         });
 
-        app.MapPost("/folder/open-random", (SecretFolder secret, IFileOpener opener) =>
+        app.MapPost("/folder/open-random", async (Places places, CancellationToken ct) =>
         {
-            if (!secret.TryGet(out var folder, out var problem)) return No(problem);
-            return SecretFolder.PickRandom(folder) is { } file
-                ? Open(file, opener)
+            if (!places.TryGet(FilePlace.Secret, out var files, out var problem)) return No(problem);
+            return files.PickRandom() is { } path
+                ? await OpenAsync(files, path, inWindows: false, ct)
                 : No("Nothing in there opens in a viewer: no pictures, videos, music or documents.");
         });
 
-        app.MapGet("/files/{place}", (FilePlace place, string? path, FileBrowser browser) =>
+        app.MapGet("/files/{place}", (FilePlace place, string? path, Places places) =>
         {
-            if (!browser.TryGetTop(place, out var top, out var problem)) return No(problem);
-            return FileBrowser.List(top, path) is { } entries ? Results.Ok(entries) : No("That folder isn't there any more.");
+            if (!places.TryGet(place, out var files, out var problem)) return No(problem);
+            return files.List(path) is { } entries ? Results.Ok(entries) : No("That folder isn't there any more.");
         });
 
-        app.MapGet("/files/{place}/thumbnail", async (FilePlace place, string path, FileBrowser browser, IThumbnailMaker thumbnails, CancellationToken ct) =>
-            browser.TryGetTop(place, out var top, out _)
-            && FileBrowser.Find(top, path) is FileInfo file
-            && FolderEntry.KindOf(file.Name) != FileKind.Other
-            && await thumbnails.MakeAsync(file.FullName, ct) is { } jpeg
+        app.MapGet("/files/{place}/thumbnail", async (FilePlace place, string path, Places places, CancellationToken ct) =>
+            places.TryGet(place, out var files, out _) && await files.ThumbnailAsync(path, ct) is { } jpeg
                 ? Results.Bytes(jpeg, "image/jpeg")
                 : Results.NotFound());
 
-        app.MapPost("/files/{place}/open", (FilePlace place, OpenFileRequest request, FileBrowser browser, IFileOpener opener) =>
-        {
-            if (!browser.TryGetTop(place, out var top, out var problem)) return No(problem);
-            return FileBrowser.Find(top, request.Path) is FileInfo file ? Open(file, opener) : No("That file isn't there any more.");
-        });
+        app.MapPost("/files/{place}/open", async (FilePlace place, OpenFileRequest request, Places places, CancellationToken ct) =>
+            places.TryGet(place, out var files, out var problem) ? await OpenAsync(files, request.Path, request.InWindows, ct) : No(problem));
 
-        app.MapPost("/downloads/move", (MoveFilesRequest request, FileBrowser browser, FileMover mover) =>
-        {
-            if (!browser.TryGetTop(FilePlace.Secret, out var folder, out var problem)) return No(problem);
-            if (!browser.TryGetTop(FilePlace.Downloads, out var downloads, out problem)) return No(problem);
-            return Results.Ok(mover.Move(request.Paths, downloads, folder));
-        });
+        app.MapPost("/files/secret/take-out", async (MoveFilesRequest request, Places places, FileMover mover) =>
+            !places.TryGet(FilePlace.Downloads, out _, out var problem) || !places.TryGet(FilePlace.Secret, out var secret, out problem)
+                ? No(problem)
+                : Results.Ok(await mover.TakeOutAsync(request.Paths, secret)));
 
-        app.MapPost("/downloads/undo", (FileMover mover) => mover.Undo());
+        app.MapPost("/downloads/move", async (MoveFilesRequest request, Places places, FileMover mover) =>
+            !places.TryGet(FilePlace.Downloads, out _, out var problem) || !places.TryGet(FilePlace.Secret, out var secret, out problem)
+                ? No(problem)
+                : Results.Ok(await mover.MoveInAsync(request.Paths, secret)));
+
+        app.MapPost("/downloads/undo", async (Places places, FileMover mover) =>
+            places.TryGet(FilePlace.Secret, out var secret, out var problem) ? Results.Ok(await mover.UndoAsync(secret)) : No(problem));
     }
 
-    // Programs, scripts and the like are only shown in their folder: Amy never runs anything.
-    private static IResult Open(FileInfo file, IFileOpener opener)
+    private static async Task<IResult> OpenAsync(IFolderFiles files, string path, bool inWindows, CancellationToken ct)
     {
-        if (FolderEntry.KindOf(file.Name) == FileKind.Other)
-        {
-            opener.Show(file.FullName);
-            return Results.Ok(new OpenedFile(file.Name, OnlyShown: true));
-        }
-        try { opener.Open(file.FullName); }
-        catch (Win32Exception) { return No($"Windows has no program for {file.Name}."); }
-        return Results.Ok(new OpenedFile(file.Name));
+        try { return await files.OpenAsync(path, inWindows, ct) is { } opened ? Results.Ok(opened) : No("That file isn't there any more."); }
+        catch (Win32Exception) { return No($"Windows has no program for {path.Split('/')[^1]}."); }
+        catch (Exception ex) when (ex is IOException or InvalidDataException) { return No(ex.Message); }
     }
 
     private static IResult No(string problem) => Results.BadRequest(new DesktopProblem(problem));

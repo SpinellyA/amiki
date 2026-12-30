@@ -1,0 +1,25 @@
+@* The recovery key, big enough to write down, with a button to copy it. *@
+@inject IJSRuntime Js
+
+<MudText Typo="Typo.body2">
+    If you forget your password, this key is the only other way in. Lose both and the files are gone for good.
+    Keep it off this PC: on paper, or in a password manager.
+</MudText>
+<div class="recovery-key" aria-label="Recovery key">@Value</div>
+<MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.ContentCopy" OnClick="CopyAsync">@(_copied ? "Copied" : "Copy")</MudButton>
+
+@code {
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+
+    private bool _copied;
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", Value);
+            _copied = true;
+        }
+        catch (JSException) { /* the browser said no; it can still be selected and copied by hand */ }
+    }
+}

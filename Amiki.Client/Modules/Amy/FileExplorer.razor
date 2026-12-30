@@ -3,6 +3,8 @@
 @inject DesktopHelper Desktop
 @inject DevicePreferences Preferences
 @inject ISnackbar Snackbar
+@inject IDialogService Dialogs
+@implements IDisposable
 
 <div class="explorer-bar">
     <nav class="explorer-path" aria-label="Folder">
@@ -40,7 +42,7 @@ else
     <div class="explorer-grid">
         @foreach (var entry in shown.Take(_limit))
         {
-            <FileTile @key="entry.Path" Entry="entry" Place="Place" CanPick="CanPick && !entry.IsFolder" Picked="Picked.Contains(entry.Path)"
+            <FileTile @key="(entry.Path, entry.IsFolder)" Entry="entry" Place="Place" CanPick="CanPick && !entry.IsFolder" Picked="Picked.Contains(entry.Path)"
                       OnOpen="() => OpenAsync(entry)" OnPick="on => PickAsync(entry, on)" />
         }
     </div>
@@ -67,6 +69,10 @@ else
     [Parameter] public IReadOnlySet<string> Picked { get; set; } = new HashSet<string>();
     [Parameter] public EventCallback<IReadOnlySet<string>> PickedChanged { get; set; }
 
+    /// <summary>Amy couldn't do something, for example because the folder has locked.</summary>
+    [Parameter] public EventCallback OnProblem { get; set; }
+
+    private IDialogReference? _viewer;
     private List<FolderEntry>? _entries;
     private string _path = "";
     private string? _search;
@@ -114,6 +120,7 @@ else
             Snackbar.Add(problem, Severity.Warning);
             _entries = [];
             if (_path.Length > 0 && reply.Link == DesktopLink.Connected) await GoAsync("");
+            else await OnProblem.InvokeAsync();
             return;
         }
         _entries = reply.Value ?? [];
@@ -133,10 +140,41 @@ else
             await GoAsync(entry.Path);
             return;
         }
-        var reply = await Desktop.OpenAsync(Place, entry.Path);
-        if (reply.Problem is { } problem) Snackbar.Add(problem, Severity.Warning);
-        else if (reply.Value is { OnlyShown: true }) Snackbar.Add("Amy doesn't run programs or unknown files, so she showed it in its folder instead.", Severity.Normal);
+        await ShowAsync(await Desktop.OpenAsync(Place, entry.Path));
     }
+
+    /// <summary>Shows what Amy opened, or says what she did with it.</summary>
+    public async Task ShowAsync(DesktopReply<OpenedFile> reply)
+    {
+        if (reply.Problem is { } problem)
+        {
+            Snackbar.Add(problem, Severity.Warning);
+            await OnProblem.InvokeAsync();
+            return;
+        }
+        if (reply.Value is not { } file) return;
+        if (file.As == OpenedAs.InAmiki)
+        {
+            var parameters = new DialogParameters<FileViewer>
+            {
+                { d => d.File, file },
+                { d => d.OnOpenInWindows, EventCallback.Factory.Create(this, async () => await ShowAsync(await Desktop.OpenAsync(Place, file.Path!, inWindows: true))) },
+            };
+            _viewer = await Dialogs.ShowAsync<FileViewer>(file.Name, parameters, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, CloseOnEscapeKey = true });
+            return;
+        }
+        var said = file.As switch
+        {
+            OpenedAs.ShownInFolder => "Amy doesn't run programs or unknown files, so she showed it in its folder instead.",
+            OpenedAs.TemporaryCopy => "Opened a temporary, read-only copy. Amy deletes it when the folder locks.",
+            OpenedAs.NotOpened => "Amy doesn't run programs or unknown files. Move it to Downloads to use it.",
+            _ => null,
+        };
+        if (said is not null) Snackbar.Add(said, Severity.Normal);
+    }
+
+    // Leaving, or the folder locking, takes the file off the screen too.
+    public void Dispose() => _viewer?.Close();
 
     private Task PickAsync(FolderEntry entry, bool on)
     {

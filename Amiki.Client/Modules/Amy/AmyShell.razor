@@ -54,6 +54,9 @@ else
     private DesktopLink _link = DesktopLink.Checking;
     private SecretFolderStatus? _folder;
 
+    /// <summary>The secret folder as Amy last described it.</summary>
+    public SecretFolderStatus? Folder => _folder;
+
     private bool NeedsCode => _link == DesktopLink.NeedsCode;
 
     protected override Task OnInitializedAsync() => LoadAsync();

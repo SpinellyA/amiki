@@ -1,0 +1,82 @@
+@* Shows an encrypted file on the page. Amy decrypts it as it's read, so nothing readable is saved on the PC. *@
+@implements IAsyncDisposable
+@inject DesktopHelper Desktop
+
+<MudDialog>
+    <DialogContent>
+        <div class="viewer">
+            @if (_failed)
+            {
+                <div class="empty">
+                    <MudIcon Icon="@Icons.Material.Outlined.VisibilityOff" Size="Size.Large" />
+                    <MudText Typo="Typo.body1">Your browser can't show this one.</MudText>
+                </div>
+            }
+            else if (Is("image/"))
+            {
+                <img src="@Url" crossorigin="anonymous" alt="@File.Name" @onerror="() => _failed = true" />
+            }
+            else if (Is("video/"))
+            {
+                <video src="@Url" crossorigin="anonymous" controls autoplay @onerror="() => _failed = true"></video>
+            }
+            else if (Is("audio/"))
+            {
+                <audio src="@Url" crossorigin="anonymous" controls autoplay @onerror="() => _failed = true"></audio>
+            }
+            else if (_text is not null)
+            {
+                <pre>@_text</pre>
+            }
+            else if (_document is not null)
+            {
+                <iframe src="@_document" title="@File.Name"></iframe>
+            }
+            else
+            {
+                <MudProgressLinear Color="Color.Primary" Indeterminate="true" aria-label="Opening the file" />
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="OpenInWindowsAsync" title="Makes a temporary copy, which Amy deletes when the folder locks">Open in Windows</MudButton>
+        <MudButton Color="Color.Primary" OnClick="() => Dialog.Close()">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    [Parameter, EditorRequired] public OpenedFile File { get; set; } = default!;
+    /// <summary>Asked to open it in a Windows program instead.</summary>
+    [Parameter] public EventCallback OnOpenInWindows { get; set; }
+
+    private bool _failed;
+    private string? _text;
+    private string? _document;
+
+    private string Url => DesktopAddress.Url + File.View;
+
+    private bool Is(string type) => File.ContentType!.StartsWith(type, StringComparison.Ordinal);
+
+    // Pictures, video and music load by themselves; a PDF or text has to be fetched first.
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (Is("text/")) _text = await Desktop.ReadTextAsync(File.View!);
+            else if (Is("application/pdf")) _document = await Desktop.LoadDocumentAsync(File.View!);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JSException) { _failed = true; }
+    }
+
+    private async Task OpenInWindowsAsync()
+    {
+        Dialog.Close();
+        await OnOpenInWindows.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_document is not null) await Desktop.ForgetDocumentAsync(_document);
+    }
+}

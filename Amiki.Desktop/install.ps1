@@ -34,10 +34,12 @@ function New-Shortcut([string]$path, [string]$arguments) {
 
 if ($Remove) {
     Stop-Helper
-    foreach ($item in $startMenu, $startup, $programFolder, $settingsFolder) {
-        if (Test-Path $item) { Remove-Item $item -Recurse -Force }
+    # The spare keys stay: without them, encrypted files could be lost for good.
+    $settings = if (Test-Path $settingsFolder) { Get-ChildItem $settingsFolder -Force | Where-Object { $_.Name -ne 'keys' } | ForEach-Object { $_.FullName } }
+    foreach ($item in @($startMenu, $startup, $programFolder) + @($settings)) {
+        if ($item -and (Test-Path $item)) { Remove-Item $item -Recurse -Force }
     }
-    Write-Host 'Amy is removed. Your secret folder and its files are untouched.'
+    Write-Host 'Amy is removed. Your secret folder and its files are untouched. If they are encrypted, they stay encrypted.'
     return
 }
 

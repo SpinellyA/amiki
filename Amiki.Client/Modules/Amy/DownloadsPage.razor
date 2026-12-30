@@ -3,11 +3,11 @@
 @inject ISnackbar Snackbar
 
 <AmyShell Title="Downloads" Subtitle="Tick files to move them into the secret folder." Page="amy/downloads">
-    @{ var ready = context is { Path: not null, Problem: null }; }
+    @{ var ready = context is { Path: not null, Encryption.State: not EncryptionState.Locked }; }
     @if (!ready)
     {
         <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
-            @(context.Problem ?? "Set up the secret folder first, and you can move files into it from here.")
+            @(context.Problem ?? (context.Path is null ? "Set up the secret folder first, and you can move files into it from here." : "Unlock the secret folder to move files into it."))
             <MudLink Href="amy/secret">Secret folder</MudLink>
         </MudAlert>
     }

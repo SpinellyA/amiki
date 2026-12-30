@@ -1,4 +1,4 @@
-// Loads Amy's thumbnails, each one only when it's about to scroll into view.
+// Thumbnails: each one is loaded only when it's about to scroll into view.
 // An <img src> can't send Amy's private code, so the picture is fetched and then handed to the <img>.
 
 const waiting = new WeakMap();
@@ -31,4 +31,15 @@ async function load(img, { url, headers }) {
         };
         img.src = picture;
     } catch { /* Amy stopped answering; the icon stays */ }
+}
+
+// A PDF can't be shown from Amy's address directly, so it's kept in memory while it's open.
+export async function loadDocument(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Amy did not send the file');
+    return URL.createObjectURL(new Blob([await response.blob()], { type: 'application/pdf' }));
+}
+
+export function forgetDocument(address) {
+    URL.revokeObjectURL(address);
 }

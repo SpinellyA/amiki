@@ -1,28 +1,18 @@
-using System.Diagnostics.CodeAnalysis;
 using Amiki.Contracts.Desktop;
 
 namespace Amiki.Desktop.Files;
 
 /// <summary>
-/// Looks around in the secret folder and Downloads. Every path that comes in from Amiki goes
-/// through <see cref="Find"/>, which only ever answers with something inside that place.
+/// Looks around in a folder. Every path that comes in from Amiki goes through <see cref="Find"/>,
+/// which only ever answers with something inside that folder.
 /// </summary>
-public sealed class FileBrowser(SecretFolder secret, DesktopOptions options)
+public static class FileBrowser
 {
     private static readonly string[] Unfinished = [".crdownload", ".part", ".partial", ".tmp", ".download"];
 
     private const FileAttributes Skipped = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint;
 
     private static readonly EnumerationOptions Listed = new() { IgnoreInaccessible = true, AttributesToSkip = Skipped };
-
-    /// <summary>The top folder of a place, or why it can't be used right now.</summary>
-    public bool TryGetTop(FilePlace place, [NotNullWhen(true)] out string? top, [NotNullWhen(false)] out string? problem)
-    {
-        if (place == FilePlace.Secret) return secret.TryGet(out top, out problem);
-        top = options.Downloads;
-        problem = Directory.Exists(top) ? null : "The Downloads folder isn't there.";
-        return problem is null;
-    }
 
     /// <summary>What's directly in a folder: folders first, then files, newest first. Null when there's no such folder.</summary>
     public static IReadOnlyList<FolderEntry>? List(string top, string? path)

@@ -1,0 +1,51 @@
+@* Turning encryption on: a password first, then the recovery key, which has to be saved before going on. *@
+@inject DesktopHelper Desktop
+
+<MudDialog>
+    <DialogContent>
+        @if (_recoveryKey is null)
+        {
+            <MudText Typo="Typo.body2">
+                Files in the secret folder will be scrambled, names too. You'll see them here in Amiki after typing the password; File Explorer won't be able to.
+            </MudText>
+            <PasswordField @bind-Value="_password" AutoFocus="true" HelperText="@($"At least {PasswordRules.MinLength} characters. A few random words work well.")" />
+            <PasswordField @bind-Value="_again" Label="Password again" Problem="@_problem" />
+        }
+        else
+        {
+            <RecoveryKeyText Value="@_recoveryKey" />
+            <MudCheckBox @bind-Value="_saved" Label="I've saved the recovery key" Color="Color.Primary" Class="mt-2" />
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_recoveryKey is null)
+        {
+            <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_busy || _password.Length == 0" OnClick="TurnOnAsync">@(_busy ? "Making the key…" : "Next")</MudButton>
+        }
+        else
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="!_saved" OnClick="() => Dialog.Close()">Done</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+
+    private string _password = "";
+    private string _again = "";
+    private string? _problem;
+    private string? _recoveryKey;
+    private bool _saved;
+    private bool _busy;
+
+    private async Task TurnOnAsync()
+    {
+        _problem = PasswordRules.Problem(_password) ?? (_password == _again ? null : "The two passwords aren't the same.");
+        if (_problem is not null) return;
+        _busy = true;
+        var reply = await Desktop.TurnOnEncryptionAsync(_password);
+        (_busy, _problem, _recoveryKey) = (false, reply.Problem, reply.Value?.RecoveryKey);
+    }
+}

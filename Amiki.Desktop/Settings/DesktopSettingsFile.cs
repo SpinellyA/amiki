@@ -12,6 +12,9 @@ public sealed class DesktopSettingsFile(string path)
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AmikiDesktop", "settings.json");
 
+    /// <summary>Where Amy keeps things of her own.</summary>
+    public string Folder => Path.GetDirectoryName(path)!;
+
     public DesktopSettings Read()
     {
         lock (_lock)

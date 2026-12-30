@@ -1,66 +1,80 @@
 using Amiki.Contracts.Desktop;
+using Amiki.Desktop.Encryption;
 
 namespace Amiki.Desktop.Files;
 
 /// <summary>
-/// Moves files from Downloads into the secret folder and can put the last batch back. Never
-/// replaces a file: when the name is taken, the newcomer becomes "photo (2).jpg".
+/// Moves files between Downloads and the secret folder, encrypting or decrypting on the way when
+/// that's on. Can put the last batch from Downloads back. Never replaces a file.
 /// </summary>
-public sealed class FileMover
+public sealed class FileMover(DesktopOptions options)
 {
-    private readonly Lock _lock = new();
-    private List<(string From, string To)> _last = [];
+    private readonly SemaphoreSlim _turn = new(1);
+    private List<(string From, string Path)> _last = [];
 
-    /// <param name="paths">Listed paths of files in <paramref name="downloads"/>.</param>
-    public MoveFilesResult Move(IReadOnlyList<string> paths, string downloads, string folder)
+    /// <param name="paths">Listed paths of files in Downloads.</param>
+    public Task<MoveFilesResult> MoveInAsync(IReadOnlyList<string> paths, IFolderFiles secret) => InTurnAsync(async () =>
     {
-        lock (_lock)
+        var done = new List<(string From, string Path)>();
+        var problems = new List<string>();
+        foreach (var path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            var done = new List<(string From, string To)>();
-            var problems = new List<string>();
-            foreach (var path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
-            {
-                if (FileBrowser.Find(downloads, path) is not FileInfo file) problems.Add($"{path.Split('/')[^1]} isn't in Downloads any more.");
-                else if (TryMove(file.FullName, Path.Combine(folder, file.Name), problems) is { } to) done.Add((file.FullName, to));
-            }
-            if (done.Count > 0) _last = done;
-            return new(done.Count, problems);
+            if (FileBrowser.Find(options.Downloads, path) is not FileInfo file) problems.Add($"{NameOf(path)} isn't in Downloads any more.");
+            else await TryAsync(file.Name, problems, async () => done.Add((file.FullName, await secret.AddAsync(file))));
         }
-    }
+        if (done.Count > 0) _last = done;
+        return new MoveFilesResult(done.Count, problems);
+    });
 
     /// <summary>Puts the last batch back in Downloads. Only until Amy restarts.</summary>
-    public MoveFilesResult Undo()
+    public Task<MoveFilesResult> UndoAsync(IFolderFiles secret) => InTurnAsync(async () =>
     {
-        lock (_lock)
-        {
-            var problems = new List<string>();
-            var stuck = _last.Where(m => TryMove(m.To, m.From, problems) is null).ToList();
-            var back = _last.Count - stuck.Count;
-            _last = stuck;
-            return new(back, problems);
-        }
-    }
+        var problems = new List<string>();
+        var stuck = new List<(string From, string Path)>();
+        foreach (var moved in _last)
+            if (!await TryAsync(NameOf(moved.Path), problems, () => secret.TakeOutAsync(moved.Path, moved.From))) stuck.Add(moved);
+        var back = _last.Count - stuck.Count;
+        _last = stuck;
+        return new MoveFilesResult(back, problems);
+    });
 
-    /// <summary>Where the file ended up, or null (with a problem added) when it stayed put.</summary>
-    private static string? TryMove(string from, string to, List<string> problems)
+    /// <param name="paths">Listed paths of files in the secret folder. They end up in Downloads as ordinary files.</param>
+    public Task<MoveFilesResult> TakeOutAsync(IReadOnlyList<string> paths, IFolderFiles secret) => InTurnAsync(async () =>
+    {
+        var done = 0;
+        var problems = new List<string>();
+        foreach (var path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
+            if (await TryAsync(NameOf(path), problems, () => secret.TakeOutAsync(path, Path.Combine(options.Downloads, NameOf(path))))) done++;
+        return new MoveFilesResult(done, problems);
+    });
+
+    /// <summary>False (with a problem added) when the file stayed put.</summary>
+    private static async Task<bool> TryAsync(string name, List<string> problems, Func<Task> move)
     {
         try
         {
-            to = FreeName(to);
-            File.Move(from, to, overwrite: false);
-            return to;
+            await move();
+            return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ObjectDisposedException)
         {
-            problems.Add($"{Path.GetFileName(from)} couldn't be moved. Is it open somewhere?");
-            return null;
+            problems.Add(ex switch
+            {
+                FileNotFoundException => $"{name} isn't there any more.",
+                NoRoomException or InvalidDataException => $"{name}: {ex.Message}",
+                ObjectDisposedException => $"{name} stayed: the secret folder was locked.",
+                _ => $"{name} couldn't be moved. Is it open somewhere?",
+            });
+            return false;
         }
     }
 
-    private static string FreeName(string path)
+    private static string NameOf(string path) => path[(path.LastIndexOf('/') + 1)..];
+
+    private async Task<T> InTurnAsync<T>(Func<Task<T>> work)
     {
-        var (folder, name, extension) = (Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path), Path.GetExtension(path));
-        for (var n = 2; Path.Exists(path); n++) path = Path.Combine(folder, $"{name} ({n}){extension}");
-        return path;
+        await _turn.WaitAsync();
+        try { return await work(); }
+        finally { _turn.Release(); }
     }
 }

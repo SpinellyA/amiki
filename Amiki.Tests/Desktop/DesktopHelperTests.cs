@@ -5,6 +5,7 @@ using Amiki.Contracts.Desktop;
 using Amiki.Desktop;
 using Amiki.Desktop.Files;
 using Amiki.Desktop.Settings;
+using Amiki.Desktop.Thumbnails;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,6 +34,7 @@ public sealed class DesktopHelperTests : IAsyncLifetime
         {
             services.AddSingleton(new ProtectedPlaces([], [DownloadsFolder]));
             services.AddSingleton<IFileOpener>(_opener);
+            services.AddSingleton<IThumbnailMaker, FakeThumbnails>();
         });
         await _app.StartAsync();
     }
@@ -60,7 +62,7 @@ public sealed class DesktopHelperTests : IAsyncLifetime
         await ChooseVaultAsync();
 
         Assert.True(File.Exists(Path.Combine(Vault, SecretFolder.MarkerName)));
-        Assert.Equal(new SecretFolderStatus(Vault, null, 0, 0), await Client().GetFromJsonAsync<SecretFolderStatus>("folder"));
+        Assert.Equal(new SecretFolderStatus(Vault, null, 0, 0, new EncryptionStatus(EncryptionState.Off)), await Client().GetFromJsonAsync<SecretFolderStatus>("folder"));
     }
 
     [Fact]
@@ -145,12 +147,13 @@ public sealed class DesktopHelperTests : IAsyncLifetime
         Download("photo.jpg", "x");
         Download("setup.exe", "x");
 
-        Assert.False((await PostAsync<OpenedFile>("files/Downloads/open", new OpenFileRequest("photo.jpg"))).OnlyShown);
-        Assert.True((await PostAsync<OpenedFile>("files/Downloads/open", new OpenFileRequest("setup.exe"))).OnlyShown);
+        Assert.Equal(OpenedAs.InWindows, (await PostAsync<OpenedFile>("files/Downloads/open", new OpenFileRequest("photo.jpg"))).As);
+        Assert.Equal(OpenedAs.ShownInFolder, (await PostAsync<OpenedFile>("files/Downloads/open", new OpenFileRequest("setup.exe"))).As);
 
         Assert.Equal([Path.Combine(DownloadsFolder, "photo.jpg")], _opener.Opened);
         Assert.Equal([Path.Combine(DownloadsFolder, "setup.exe")], _opener.Shown);
     }
+
     [Fact]
     public async Task A_random_file_is_something_to_look_at_never_a_program()
     {
@@ -172,6 +175,77 @@ public sealed class DesktopHelperTests : IAsyncLifetime
         await ChooseVaultAsync();
         Assert.Equal(HttpStatusCode.NoContent, (await Client().PostAsync("folder/open", null)).StatusCode);
         Assert.Equal([Vault], _opener.Opened);
+    }
+
+    [Fact]
+    public async Task Encrypted_files_can_be_looked_at_moved_and_undone()
+    {
+        await ChooseVaultAsync();
+        Assert.Equal(69, (await PostAsync<RecoveryKeyReply>("encryption", new PasswordRequest("correct horse"))).RecoveryKey.Length);
+        Download("a.txt", "hello world");
+        Download("report.docx", "doc");
+        Download("setup.exe", "x");
+        Assert.Equal(3, (await PostAsync<MoveFilesResult>("downloads/move", new MoveFilesRequest(["a.txt", "report.docx", "setup.exe"]))).Moved);
+        Assert.Empty(Directory.GetFiles(DownloadsFolder));
+        Assert.Empty(SecretFolder.Files(Vault));
+        Assert.Equal(3, (await Client().GetFromJsonAsync<List<FolderEntry>>("files/Secret?path="))!.Count);
+        Assert.Equal(FakeThumbnails.Jpeg, await Client().GetByteArrayAsync("files/Secret/thumbnail?path=a.txt"));
+
+        Assert.Equal(OpenedAs.NotOpened, (await PostAsync<OpenedFile>("files/Secret/open", new OpenFileRequest("setup.exe"))).As);
+        Assert.Equal(OpenedAs.TemporaryCopy, (await PostAsync<OpenedFile>("files/Secret/open", new OpenFileRequest("report.docx"))).As);
+        var copy = Assert.Single(_opener.Opened);
+        Assert.Equal("doc", await File.ReadAllTextAsync(copy));
+
+        // The page gets it with a ticket instead of the code, but still only from your Amiki.
+        var opened = await PostAsync<OpenedFile>("files/Secret/open", new OpenFileRequest("a.txt"));
+        Assert.Equal("hello world", await Client(code: null).GetStringAsync(opened.View));
+        var part = new HttpRequestMessage(HttpMethod.Get, opened.View) { Headers = { Range = new(6, 8) } };
+        var answer = await Client(code: null).SendAsync(part);
+        Assert.Equal((HttpStatusCode.PartialContent, "wor"), (answer.StatusCode, await answer.Content.ReadAsStringAsync()));
+        Assert.Equal(HttpStatusCode.Forbidden, (await Client(code: null, origin: "https://evil.example").GetAsync(opened.View)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Client(code: null).GetAsync("view/guess")).StatusCode);
+
+        Assert.Equal(3, (await PostAsync<MoveFilesResult>("downloads/undo")).Moved);
+        Assert.Equal("hello world", await File.ReadAllTextAsync(Path.Combine(DownloadsFolder, "a.txt")));
+
+        (await Client().PostAsync("encryption/lock", null)).EnsureSuccessStatusCode();
+        Assert.False(File.Exists(copy));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Client(code: null).GetAsync(opened.View)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().GetAsync("files/Secret?path=")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().PostAsJsonAsync("downloads/move", new MoveFilesRequest(["a.txt"]))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().PostAsJsonAsync("encryption/unlock", new PasswordRequest("nope"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Client().PostAsJsonAsync("encryption/unlock", new PasswordRequest("correct horse"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Undoing_a_move_leaves_an_older_identical_file_where_it_was()
+    {
+        await ChooseVaultAsync();
+        await PostAsync<RecoveryKeyReply>("encryption", new PasswordRequest("correct horse"));
+        Download("a.txt", "same");
+        await PostAsync<MoveFilesResult>("downloads/move", new MoveFilesRequest(["a.txt"]));
+        Download("a.txt", "same");
+        await PostAsync<MoveFilesResult>("downloads/move", new MoveFilesRequest(["a.txt"]));
+
+        await PostAsync<MoveFilesResult>("downloads/undo");
+
+        Assert.Equal("a.txt", Assert.Single((await Client().GetFromJsonAsync<List<FolderEntry>>("files/Secret?path="))!).Name);
+        Assert.True(File.Exists(Path.Combine(DownloadsFolder, "a.txt")));
+    }
+
+    [Fact]
+    public async Task Taking_files_out_puts_them_in_downloads()
+    {
+        await ChooseVaultAsync();
+        Directory.CreateDirectory(Path.Combine(Vault, "Trip"));
+        await File.WriteAllTextAsync(Path.Combine(Vault, "Trip", "a.txt"), "a");
+        Download("a.txt", "mine");
+
+        var taken = await PostAsync<MoveFilesResult>("files/secret/take-out", new MoveFilesRequest(["Trip/a.txt", "../settings/settings.json"]));
+
+        Assert.Equal(1, taken.Moved);
+        Assert.Equal("a", await File.ReadAllTextAsync(Path.Combine(DownloadsFolder, "a (2).txt")));
+        Assert.Equal("mine", await File.ReadAllTextAsync(Path.Combine(DownloadsFolder, "a.txt")));
     }
 
     [Fact]

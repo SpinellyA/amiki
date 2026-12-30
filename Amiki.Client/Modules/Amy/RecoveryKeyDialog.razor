@@ -1,0 +1,38 @@
+@* The recovery key again, after the password. *@
+@inject DesktopHelper Desktop
+
+<MudDialog>
+    <DialogContent>
+        @if (_recoveryKey is null)
+        {
+            <PasswordField @bind-Value="_password" Problem="@_problem" AutoFocus="true" />
+        }
+        else
+        {
+            <RecoveryKeyText Value="@_recoveryKey" />
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Close()">Close</MudButton>
+        @if (_recoveryKey is null)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_busy || _password.Length == 0" OnClick="ShowAsync">@(_busy ? "Checking…" : "Show it")</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+
+    private string _password = "";
+    private string? _problem;
+    private string? _recoveryKey;
+    private bool _busy;
+
+    private async Task ShowAsync()
+    {
+        _busy = true;
+        var reply = await Desktop.ShowRecoveryKeyAsync(_password);
+        (_busy, _problem, _recoveryKey) = (false, reply.Problem, reply.Value?.RecoveryKey);
+    }
+}

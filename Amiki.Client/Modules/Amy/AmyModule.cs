@@ -18,6 +18,7 @@ public static class AmyModule
     public static IServiceCollection AddAmyModule(this IServiceCollection services)
     {
         services.AddSingleton<DesktopHelper>();
+        services.AddScoped<EncryptionActions>();
         services.AddSingleton(new ModuleInfo(
             Name: "Amy",
             Icon: Icons.Material.Outlined.Computer,

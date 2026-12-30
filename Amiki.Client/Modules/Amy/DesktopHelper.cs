@@ -19,7 +19,7 @@ public sealed class DesktopHelper(IJSRuntime js)
 
     // Moving big files to another drive can take a while.
     private readonly HttpClient _http = new() { BaseAddress = new Uri(DesktopAddress.Url), Timeout = Timeout.InfiniteTimeSpan };
-    private Task<IJSObjectReference>? _thumbnails;
+    private Task<IJSObjectReference>? _script;
 
     public Task<DesktopReply<SecretFolderStatus>> FolderAsync() => SendAsync<SecretFolderStatus>(HttpMethod.Get, "folder");
 
@@ -33,27 +33,61 @@ public sealed class DesktopHelper(IJSRuntime js)
     public Task<DesktopReply<List<FolderEntry>>> ListAsync(FilePlace place, string path) =>
         SendAsync<List<FolderEntry>>(HttpMethod.Get, $"files/{place}?path={Uri.EscapeDataString(path)}");
 
-    public Task<DesktopReply<OpenedFile>> OpenAsync(FilePlace place, string path) =>
-        SendAsync<OpenedFile>(HttpMethod.Post, $"files/{place}/open", new OpenFileRequest(path));
+    public Task<DesktopReply<OpenedFile>> OpenAsync(FilePlace place, string path, bool inWindows = false) =>
+        SendAsync<OpenedFile>(HttpMethod.Post, $"files/{place}/open", new OpenFileRequest(path, inWindows));
 
     public Task<DesktopReply<MoveFilesResult>> MoveAsync(IReadOnlyList<string> paths) =>
         SendAsync<MoveFilesResult>(HttpMethod.Post, "downloads/move", new MoveFilesRequest(paths));
+
+    /// <summary>From the secret folder to Downloads.</summary>
+    public Task<DesktopReply<MoveFilesResult>> TakeOutAsync(IReadOnlyList<string> paths) =>
+        SendAsync<MoveFilesResult>(HttpMethod.Post, "files/secret/take-out", new MoveFilesRequest(paths));
+
+    public Task<DesktopReply<RecoveryKeyReply>> TurnOnEncryptionAsync(string password) =>
+        SendAsync<RecoveryKeyReply>(HttpMethod.Post, "encryption", new PasswordRequest(password));
+
+    public Task<DesktopReply<object>> UnlockAsync(string password) =>
+        SendAsync<object>(HttpMethod.Post, "encryption/unlock", new PasswordRequest(password));
+
+    public Task<DesktopReply<object>> LockAsync() => SendAsync<object>(HttpMethod.Post, "encryption/lock");
+
+    /// <param name="proof">The current password or the recovery key.</param>
+    public Task<DesktopReply<object>> ChangePasswordAsync(string proof, string newPassword) =>
+        SendAsync<object>(HttpMethod.Put, "encryption/password", new NewPasswordRequest(proof, newPassword));
+
+    public Task<DesktopReply<RecoveryKeyReply>> ShowRecoveryKeyAsync(string password) =>
+        SendAsync<RecoveryKeyReply>(HttpMethod.Post, "encryption/recovery-key", new PasswordRequest(password));
+
+    public Task<DesktopReply<object>> StartEncryptionAsync(EncryptionWork work, int files) =>
+        SendAsync<object>(HttpMethod.Post, "encryption/start", new StartEncryptionRequest(work, files));
+
+    public Task<DesktopReply<object>> PauseEncryptionAsync() => SendAsync<object>(HttpMethod.Post, "encryption/pause");
+
+    public Task<DesktopReply<EncryptionProgress>> EncryptionProgressAsync() => SendAsync<EncryptionProgress>(HttpMethod.Get, "encryption/progress");
+
+    /// <param name="view">Where Amy said the file can be seen.</param>
+    public Task<string> ReadTextAsync(string view) => _http.GetStringAsync(view);
+
+    /// <summary>Loads a file into the browser's memory and returns an address for it, to be forgotten after use.</summary>
+    public async Task<string> LoadDocumentAsync(string view) => await (await ScriptAsync()).InvokeAsync<string>("loadDocument", DesktopAddress.Url + view);
+
+    public async Task ForgetDocumentAsync(string document) => await (await ScriptAsync()).InvokeVoidAsync("forgetDocument", document);
 
     public Task<DesktopReply<MoveFilesResult>> UndoAsync() => SendAsync<MoveFilesResult>(HttpMethod.Post, "downloads/undo");
 
     /// <summary>Fills an img with the file's thumbnail once it's about to be seen.</summary>
     public async Task ShowThumbnailAsync(ElementReference img, FilePlace place, string path) =>
-        await (await ThumbnailsAsync()).InvokeVoidAsync("show", img,
+        await (await ScriptAsync()).InvokeVoidAsync("show", img,
             $"{DesktopAddress.Url}files/{place}/thumbnail?path={Uri.EscapeDataString(path)}", DesktopAddress.CodeHeader, await CodeAsync());
 
-    public async Task ForgetThumbnailAsync(ElementReference img) => await (await ThumbnailsAsync()).InvokeVoidAsync("forget", img);
+    public async Task ForgetThumbnailAsync(ElementReference img) => await (await ScriptAsync()).InvokeVoidAsync("forget", img);
 
     /// <summary>Remembers Amy's code in this browser.</summary>
     public ValueTask PairAsync(string code) => js.InvokeVoidAsync("localStorage.setItem", CodeKey, code);
 
     private async Task<string> CodeAsync() => await js.InvokeAsync<string?>("localStorage.getItem", CodeKey) ?? "none";
 
-    private Task<IJSObjectReference> ThumbnailsAsync() => _thumbnails ??= js.InvokeAsync<IJSObjectReference>("import", "./js/amy.js").AsTask();
+    private Task<IJSObjectReference> ScriptAsync() => _script ??= js.InvokeAsync<IJSObjectReference>("import", "./js/amy.js").AsTask();
 
     private async Task<DesktopReply<T>> SendAsync<T>(HttpMethod method, string path, object? body = null)
     {

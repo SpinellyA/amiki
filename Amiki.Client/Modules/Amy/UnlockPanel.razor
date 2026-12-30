@@ -1,0 +1,40 @@
+@* The secret folder while it's locked: just a password. *@
+@inject DesktopHelper Desktop
+@inject EncryptionActions Encryption
+
+<MudPaper Outlined="true" Class="widget amy-setup">
+    <EditForm Model="this" OnSubmit="UnlockAsync" class="amy-body">
+        <div class="amy-locked">
+            <MudIcon Icon="@Icons.Material.Outlined.Lock" />
+            <span>Locked · @FileSize.Total(Folder)</span>
+        </div>
+        <PasswordField @bind-Value="_password" Problem="@_problem" AutoFocus="true" />
+        <div class="amy-actions">
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy || _password.Length == 0">@(_busy ? "Unlocking…" : "Unlock")</MudButton>
+            <MudButton OnClick="ForgotAsync">Forgot it?</MudButton>
+        </div>
+    </EditForm>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public SecretFolderStatus Folder { get; set; } = default!;
+    [Parameter] public EventCallback OnUnlocked { get; set; }
+
+    private string _password = "";
+    private string? _problem;
+    private bool _busy;
+
+    private async Task UnlockAsync()
+    {
+        _busy = true;
+        _problem = (await Desktop.UnlockAsync(_password)).Problem;
+        _busy = false;
+        if (_problem is null) await OnUnlocked.InvokeAsync();
+    }
+
+    private async Task ForgotAsync()
+    {
+        await Encryption.ChangePasswordAsync(forgotten: true);
+        await OnUnlocked.InvokeAsync();
+    }
+}

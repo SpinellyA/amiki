@@ -1,5 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using Amiki.Contracts.Desktop;
+using Amiki.Desktop.Encryption;
 using Amiki.Desktop.Settings;
 
 namespace Amiki.Desktop.Files;
@@ -11,6 +11,9 @@ namespace Amiki.Desktop.Files;
 public sealed class SecretFolder(FolderRules rules, DesktopSettingsFile settings)
 {
     public const string MarkerName = ".amy";
+
+    /// <summary>Where encrypted files go, inside the secret folder.</summary>
+    public const string LockedFolderName = "Locked files";
 
     // Links are skipped, so nothing outside the folder is ever reached through it.
     private static readonly EnumerationOptions Inside = new()
@@ -57,22 +60,19 @@ public sealed class SecretFolder(FolderRules rules, DesktopSettingsFile settings
         return problem is null;
     }
 
-    public SecretFolderStatus Status()
-    {
-        if (!TryGet(out var folder, out var problem)) return new(folder, folder is null ? null : problem, 0, 0);
-        var files = Files(folder).ToList();
-        return new(folder, null, files.Count, files.Sum(f => f.Length));
-    }
+    /// <summary>Written in the folder's marker. Survives moving the folder and reinstalling Amy.</summary>
+    public Guid Id => settings.Read().FolderId ?? throw new InvalidOperationException("There's no secret folder yet.");
 
-    /// <summary>A file you can look at, picked at random, or null when there isn't one.</summary>
-    public static FileInfo? PickRandom(string folder)
-    {
-        var files = Files(folder).Where(f => FolderEntry.KindOf(f.Name) != FileKind.Other).ToList();
-        return files.Count == 0 ? null : files[Random.Shared.Next(files.Count)];
-    }
+    /// <summary>Your ordinary files in there: not Amy's own, and not the encrypted ones.</summary>
+    public static IEnumerable<FileInfo> Files(string folder) =>
+        new DirectoryInfo(folder).EnumerateFiles("*", Inside).Where(f => !IsAmys(f, folder));
 
-    private static IEnumerable<FileInfo> Files(string folder) =>
-        new DirectoryInfo(folder).EnumerateFiles("*", Inside).Where(f => f.Name != MarkerName);
+    private static bool IsAmys(FileInfo file, string folder) =>
+        IsIn(file, folder)
+            ? file.Name is MarkerName or KeyFiles.Name
+            : IsIn(file, Path.Combine(folder, LockedFolderName)) && file.Name.Contains(LockedFileFormat.Extension);
+
+    private static bool IsIn(FileInfo file, string folder) => file.DirectoryName!.Equals(folder, StringComparison.OrdinalIgnoreCase);
 
     private static Guid Mark(string folder)
     {

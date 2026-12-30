@@ -1,0 +1,89 @@
+@* What still has to be encrypted, or how far Amy is. *@
+@inject DesktopHelper Desktop
+@inject EncryptionActions Encryption
+
+@if (Progress is { Running: true } run)
+{
+    <MudPaper Outlined="true" Class="widget amy-run">
+        <div class="amy-run-line" role="status">
+            <span>@(run.Work == EncryptionWork.Encrypt ? "Encrypting" : "Decrypting") · @(run.DoneFiles) of @FileSize.Count(run.Files) · @FileSize.Format(run.DoneBytes) of @FileSize.Format(run.Bytes)@TimeLeft(run)</span>
+            <MudButton Size="Size.Small" Disabled="_pausing" OnClick="PauseAsync">@(_pausing ? "Pausing…" : "Pause")</MudButton>
+        </div>
+        <MudProgressLinear Color="Color.Primary" Value="@(run.Bytes == 0 ? 0 : 100.0 * run.DoneBytes / run.Bytes)" aria-label="Progress" />
+    </MudPaper>
+}
+else
+{
+    @if (Progress is { Problems: { Count: > 0 } problems })
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
+            @foreach (var problem in problems.Take(3))
+            {
+                <div>@problem</div>
+            }
+            @if (problems.Count > 3)
+            {
+                <div>And @(problems.Count - 3) more.</div>
+            }
+        </MudAlert>
+    }
+    @if (Folder.Encryption is { Damaged: > 0 } broken)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3">@FileSize.Count(broken.Damaged) can't be read. Restore the "Locked files" folder from a backup if you have one.</MudAlert>
+    }
+    @if (Folder.Encryption is { State: EncryptionState.Off })
+    {
+        <MudPaper Outlined="true" Class="widget amy-run">
+            <div class="amy-run-line">
+                <span>Anyone using this PC can open these files.</span>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Lock" OnClick="TurnOnAsync">Encrypt them</MudButton>
+            </div>
+        </MudPaper>
+    }
+    else if (Folder.Encryption is { Waiting: > 0 } waiting)
+    {
+        <MudPaper Outlined="true" Class="widget amy-run">
+            <div class="amy-run-line">
+                <span>@FileSize.Count(waiting.Waiting) (@FileSize.Format(waiting.WaitingBytes)) @(waiting.Waiting == 1 ? "isn't" : "aren't") encrypted yet.</span>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="EncryptAsync">Encrypt</MudButton>
+            </div>
+        </MudPaper>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public SecretFolderStatus Folder { get; set; } = default!;
+    [Parameter] public EncryptionProgress? Progress { get; set; }
+    /// <summary>Something started or stopped, so the folder should be looked at again.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private bool _pausing;
+
+    private static string TimeLeft(EncryptionProgress run) => run.SecondsLeft switch
+    {
+        null => "",
+        < 60 => " · under a minute left",
+        < 3600 and var seconds => $" · about {Math.Ceiling(seconds / 60.0)} min left",
+        { } seconds => $" · about {seconds / 3600.0:0.#} h left",
+    };
+
+    private async Task TurnOnAsync()
+    {
+        await Encryption.TurnOnAsync();
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task EncryptAsync()
+    {
+        await Encryption.EncryptAsync(Folder);
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task PauseAsync()
+    {
+        _pausing = true;
+        await Desktop.PauseEncryptionAsync();
+        _pausing = false;
+        await OnChanged.InvokeAsync();
+    }
+}
