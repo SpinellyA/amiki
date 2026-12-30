@@ -4,6 +4,7 @@ using Amiki.Desktop.Files;
 using Amiki.Desktop.Security;
 using Amiki.Desktop.Settings;
 using Amiki.Desktop.Thumbnails;
+using Amiki.Desktop.Updates;
 
 namespace Amiki.Desktop;
 
@@ -36,6 +37,8 @@ public static class DesktopHost
         builder.Services.AddHostedService(services => services.GetRequiredService<AutoLock>());
         builder.Services.AddSingleton<Places>();
         builder.Services.AddSingleton<FileMover>();
+        builder.Services.AddSingleton<Updater>();
+        builder.Services.AddSingleton<IUpdateScript, InstallerScript>();
         builder.Services.AddSingleton<IFileOpener, WindowsFileOpener>();
         if (OperatingSystem.IsWindows()) builder.Services.AddSingleton<IThumbnailMaker, WindowsThumbnailMaker>();
         replace?.Invoke(builder.Services);
@@ -44,6 +47,7 @@ public static class DesktopHost
         app.UseMiddleware<RequestGuard>();
         app.MapFiles();
         app.MapEncryption();
+        app.MapUpdates();
         return app;
     }
 }

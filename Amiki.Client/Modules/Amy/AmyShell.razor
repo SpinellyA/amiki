@@ -14,6 +14,11 @@
     </div>
 </div>
 
+@if (Modules.IsOwnersOwn)
+{
+    <AmyUpdate @ref="_update" Info="Info" Connected="_connected" OnUpdated="LoadAsync" />
+}
+
 @if (!Modules.IsOwnersOwn)
 {
     <div class="empty">
@@ -57,6 +62,12 @@ else
     /// <summary>The secret folder as Amy last described it.</summary>
     public SecretFolderStatus? Folder => _folder;
 
+    /// <summary>What Amy said about herself.</summary>
+    public AmyInfo? Info { get; private set; }
+
+    private AmyUpdate? _update;
+    private bool _connected;
+
     private bool NeedsCode => _link == DesktopLink.NeedsCode;
 
     protected override Task OnInitializedAsync() => LoadAsync();
@@ -65,8 +76,12 @@ else
     public async Task LoadAsync()
     {
         if (!Modules.IsOwnersOwn) return;
+        var about = await Desktop.AboutAsync();
+        (Info, _connected) = (about.Value, about.Link == DesktopLink.Connected);
         var reply = await Desktop.FolderAsync();
         (_folder, _link) = (reply.Value, reply.Link == DesktopLink.Connected && reply.Value is null ? DesktopLink.NotFound : reply.Link);
         StateHasChanged();
     }
+
+    public Task UpdateAsync() => _update!.StartAsync();
 }

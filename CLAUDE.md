@@ -47,6 +47,8 @@ Project references enforce it: Domain code can't see EF Core because it doesn't 
   Api turns that into HTTP with `ToHttp()`. Use cases never know about HTTP.
 - Tests: unit tests for Domain/Application; integration tests in Amiki.Tests/Integration run the
   real API on a throwaway Postgres (needs Docker running).
+- Changed anything in Amiki.Desktop or Contracts/Desktop? Raise `DesktopVersion.Current` by one in
+  the same commit: it's how Amiki knows to say "Amy needs an update".
 - No static mutable state; use an injected singleton.
 - Time comes from the injected `TimeProvider` (set to Amiki's time zone), never `DateTime.Now`
   on the server: the server runs in UTC.

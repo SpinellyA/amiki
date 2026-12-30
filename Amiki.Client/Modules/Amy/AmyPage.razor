@@ -5,7 +5,7 @@
 
 @if (_paired)
 {
-    <AmyShell Title="Amy" Subtitle="Amiki's helper on this PC. Amiki asks, Amy does it here." Page="amy">
+    <AmyShell @ref="_shell" Title="Amy" Subtitle="Amiki's helper on this PC. Amiki asks, Amy does it here." Page="amy">
         <div class="amy">
             <a href="amy/secret" class="amy-feature">
                 <MudIcon Icon="@Icons.Material.Outlined.Lock" />
@@ -24,11 +24,20 @@
                 <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
             </a>
             <MudText Typo="Typo.body2" Class="muted">Amy can only reach these two folders. Your files and their names stay on this PC: they never go to Amiki's server.</MudText>
+            <div class="amy-version">
+                <span class="muted">Version @(_shell?.Info?.Version.ToString() ?? "unknown")</span>
+                @if (_shell?.Info?.Version == DesktopVersion.Current)
+                {
+                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => _shell!.UpdateAsync()"
+                               title="Builds her again from the code on this PC and restarts her">Update Amy</MudButton>
+                }
+            </div>
         </div>
     </AmyShell>
 }
 
 @code {
+    private AmyShell? _shell;
     private bool _paired;
 
     // Amy opens this page as amy#code=...; keep the code (only for the owner) and take it out of the address bar.

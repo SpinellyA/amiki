@@ -22,7 +22,7 @@ internal static class DesktopApp
 
         using var onlyOne = new Mutex(initiallyOwned: true, @"Local\AmikiDesktop", out var isFirst);
         if (!args.Contains("--background")) OpenAmiki(amiki, settings.Read().Code);
-        if (isFirst) await DesktopHost.Build(new DesktopOptions(amiki, config["Downloads"] ?? KnownFolders.Downloads), settings).RunAsync();
+        if (isFirst) await DesktopHost.Build(new DesktopOptions(amiki, config["Downloads"] ?? KnownFolders.Downloads, Source: config["Source"]), settings).RunAsync();
     }
 
     // The code goes after the #, a part of the address browsers never send to the server.

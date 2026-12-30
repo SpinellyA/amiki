@@ -21,6 +21,11 @@ public sealed class DesktopHelper(IJSRuntime js)
     private readonly HttpClient _http = new() { BaseAddress = new Uri(DesktopAddress.Url), Timeout = Timeout.InfiniteTimeSpan };
     private Task<IJSObjectReference>? _script;
 
+    /// <summary>Which Amy this is. No value from one that's too old to say.</summary>
+    public Task<DesktopReply<AmyInfo>> AboutAsync() => SendAsync<AmyInfo>(HttpMethod.Get, "about");
+
+    public Task<DesktopReply<object>> UpdateAsync() => SendAsync<object>(HttpMethod.Post, "update");
+
     public Task<DesktopReply<SecretFolderStatus>> FolderAsync() => SendAsync<SecretFolderStatus>(HttpMethod.Get, "folder");
 
     public Task<DesktopReply<SecretFolderStatus>> ChooseFolderAsync(string path) =>

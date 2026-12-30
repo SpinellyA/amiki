@@ -2940,6 +2940,7 @@ html, body {
     .amy-bar > .mud-button-root { padding-inline: 0.5rem; }
 }
 
+.amy-version { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
 .amy-locked { display: flex; align-items: center; gap: 0.5rem; color: var(--mud-palette-text-secondary); }
 .amy-run { height: auto; margin-bottom: 0.75rem; padding: 0.6rem 1rem; }
 .amy-run-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; font-size: 0.9rem; font-variant-numeric: tabular-nums; }

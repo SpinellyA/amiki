@@ -6,6 +6,7 @@ using Amiki.Desktop;
 using Amiki.Desktop.Files;
 using Amiki.Desktop.Settings;
 using Amiki.Desktop.Thumbnails;
+using Amiki.Desktop.Updates;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,6 +19,7 @@ public sealed class DesktopHelperTests : IAsyncLifetime
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"amiki-desktop-{Guid.NewGuid():N}");
     private readonly RecordingOpener _opener = new();
+    private readonly FakeUpdateScript _update = new();
     private WebApplication _app = null!;
     private DesktopSettingsFile _settings = null!;
     private int _port;
@@ -35,6 +37,7 @@ public sealed class DesktopHelperTests : IAsyncLifetime
             services.AddSingleton(new ProtectedPlaces([], [DownloadsFolder]));
             services.AddSingleton<IFileOpener>(_opener);
             services.AddSingleton<IThumbnailMaker, FakeThumbnails>();
+            services.AddSingleton<IUpdateScript>(_update);
         });
         await _app.StartAsync();
     }
@@ -246,6 +249,30 @@ public sealed class DesktopHelperTests : IAsyncLifetime
         Assert.Equal(1, taken.Moved);
         Assert.Equal("a", await File.ReadAllTextAsync(Path.Combine(DownloadsFolder, "a (2).txt")));
         Assert.Equal("mine", await File.ReadAllTextAsync(Path.Combine(DownloadsFolder, "a.txt")));
+    }
+
+    [Fact]
+    public async Task An_update_runs_once_and_says_when_it_didnt_work()
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Client(code: "guess").PostAsync("update", null)).StatusCode);
+        Assert.Equal(0, _update.Runs);
+        var before = await Client().GetFromJsonAsync<AmyInfo>("about");
+        Assert.Equal((DesktopVersion.Current, false), (before!.Version, before.Updating));
+
+        (await Client().PostAsync("update", null)).EnsureSuccessStatusCode();
+        (await Client().PostAsync("update", null)).EnsureSuccessStatusCode();
+        Assert.Equal(1, _update.Runs);
+        Assert.True((await Client().GetFromJsonAsync<AmyInfo>("about"))!.Updating);
+
+        _update.Fail("It didn't build.");
+        Assert.Equal(before with { UpdateProblem = "It didn't build." }, await Client().GetFromJsonAsync<AmyInfo>("about"));
+    }
+
+    [Fact]
+    public async Task An_amy_that_wasnt_installed_says_she_cant_update()
+    {
+        var script = new InstallerScript(new DesktopOptions(new Uri(Amiki), DownloadsFolder));
+        Assert.Contains("install.ps1", await script.RunAsync());
     }
 
     [Fact]

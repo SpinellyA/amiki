@@ -1,0 +1,85 @@
+@* Says when Amy and this page don't match, and updates her. Stays on screen while she restarts. *@
+@implements IDisposable
+@inject DesktopHelper Desktop
+@inject NavigationManager Nav
+
+@if (_updating)
+{
+    <MudPaper Outlined="true" Class="widget amy-run">
+        <div class="amy-run-line" role="status"><span>Updating Amy. This can take a minute, and she restarts at the end.</span></div>
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" aria-label="Updating Amy" />
+    </MudPaper>
+}
+else
+{
+    @if (_problem is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_problem</MudAlert>
+    }
+    @if (Connected && Version < DesktopVersion.Current)
+    {
+        <MudPaper Outlined="true" Class="widget amy-run">
+            <div class="amy-run-line">
+                <span>Amy needs an update. Until then, some things here may not work.</span>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="StartAsync">Update Amy</MudButton>
+            </div>
+        </MudPaper>
+    }
+    else if (Connected && Version > DesktopVersion.Current)
+    {
+        <MudPaper Outlined="true" Class="widget amy-run">
+            <div class="amy-run-line">
+                <span>Amy is newer than this page. If reloading doesn't help, Amiki's website still has to be updated.</span>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" OnClick="() => Nav.NavigateTo(Nav.Uri, forceLoad: true)">Reload</MudButton>
+            </div>
+        </MudPaper>
+    }
+}
+
+@code {
+    private static readonly TimeSpan Patience = TimeSpan.FromMinutes(5);
+
+    /// <summary>What Amy said about herself; null when she's from before she could.</summary>
+    [Parameter] public AmyInfo? Info { get; set; }
+    [Parameter] public bool Connected { get; set; }
+    [Parameter] public EventCallback OnUpdated { get; set; }
+
+    private readonly CancellationTokenSource _leaving = new();
+    private bool _updating;
+    private string? _problem;
+
+    private int Version => Info?.Version ?? 0;
+
+    public async Task StartAsync()
+    {
+        if (_updating) return;
+        var before = Info;
+        (_updating, _problem) = (true, null);
+        StateHasChanged();
+        try { _problem = (await Desktop.UpdateAsync()).Problem ?? await WaitAsync(before?.Run); }
+        catch (OperationCanceledException) { return; } // left the page; Amy carries on
+        _updating = false;
+        await OnUpdated.InvokeAsync();
+        StateHasChanged();
+    }
+
+    /// <summary>Until another Amy answers, or this one says it didn't work. Returns the problem, if any.</summary>
+    private async Task<string?> WaitAsync(Guid? before)
+    {
+        for (var waited = TimeSpan.Zero; waited < Patience; waited += TimeSpan.FromSeconds(2))
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), _leaving.Token);
+            if ((await Desktop.AboutAsync()).Value is not { } now) continue; // restarting
+            if (now.Run != before)
+                return now.Version < DesktopVersion.Current ? "Amy restarted, but she's still an older version. Get the latest code on this PC (git pull), then update again." : null;
+            if (now.UpdateProblem is { } problem) return problem;
+        }
+        return "Amy hasn't come back. Start her from the Start menu, then try again.";
+    }
+
+    public void Dispose()
+    {
+        _leaving.Cancel();
+        _leaving.Dispose();
+    }
+}

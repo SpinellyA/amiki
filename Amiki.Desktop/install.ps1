@@ -1,12 +1,14 @@
-# Installs Amy, Amiki's helper on your PC, for you only (no admin rights), or removes it.
+# Installs Amy, Amiki's helper on your PC, for you only (no admin rights), updates her, or removes her.
 #
-#   Install or update:   install.ps1 -Amiki https://your-amiki-address
+#   Install:             install.ps1 -Amiki https://your-amiki-address
 #   Start with Windows:  add -AtSignIn
+#   Update:              install.ps1 -Update      (keeps your choices; "Update Amy" in Amiki does this too)
 #   Remove:              install.ps1 -Remove      (your secret folder and its files are left alone)
 
 param(
     [string]$Amiki,
     [switch]$AtSignIn,
+    [switch]$Update,
     [switch]$Remove
 )
 
@@ -16,6 +18,7 @@ $settingsFolder = Join-Path $env:LOCALAPPDATA 'AmikiDesktop'
 $program = Join-Path $programFolder 'Amiki.Desktop.exe'
 $startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Amy.lnk'
 $startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Amy.lnk'
+$log = Join-Path $settingsFolder 'update.log'
 
 function Stop-Helper {
     Get-Process 'Amiki.Desktop' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program } | ForEach-Object {
@@ -32,6 +35,31 @@ function New-Shortcut([string]$path, [string]$arguments) {
     $shortcut.Save()
 }
 
+# Builds beside the current Amy and swaps at the end, so a failed build changes nothing.
+function Install-Program([string]$address) {
+    $new = "$programFolder.new"
+    $old = "$programFolder.old"
+    foreach ($leftover in $new, $old) { if (Test-Path $leftover) { Remove-Item $leftover -Recurse -Force } }
+    New-Item -ItemType Directory -Force $settingsFolder | Out-Null
+
+    dotnet publish (Join-Path $PSScriptRoot 'Amiki.Desktop.csproj') -c Release -o $new --nologo -v quiet | Out-File $log -Encoding utf8
+    if ($LASTEXITCODE -ne 0) { throw "Building Amy failed, so nothing was changed. Details are in $log" }
+    # The source folder is remembered so she can be updated from Amiki.
+    @{ Amiki = $address; Source = $PSScriptRoot } | ConvertTo-Json | Set-Content (Join-Path $new 'desktop.json') -Encoding UTF8
+
+    Stop-Helper
+    if (Test-Path $programFolder) { Move-Item $programFolder $old }
+    try { Move-Item $new $programFolder }
+    catch {
+        if (Test-Path $old) {
+            Move-Item $old $programFolder
+            Start-Process $program '--background'
+        }
+        throw
+    }
+    if (Test-Path $old) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 if ($Remove) {
     Stop-Helper
     # The spare keys stay: without them, encrypted files could be lost for good.
@@ -43,16 +71,28 @@ if ($Remove) {
     return
 }
 
+if ($Update) {
+    try {
+        $current = Join-Path $programFolder 'desktop.json'
+        if (-not (Test-Path $current)) { throw 'Amy is not installed yet. Use install.ps1 -Amiki https://your-amiki-address' }
+        Install-Program (Get-Content $current -Raw -Encoding UTF8 | ConvertFrom-Json).Amiki
+        Start-Process $program '--background'
+        Write-Host 'Amy is updated and running again.'
+        exit 0
+    }
+    catch {
+        if (Test-Path $settingsFolder) { "$_" | Out-File $log -Append -Encoding utf8 }
+        Write-Host "$_"
+        exit 1
+    }
+}
+
 $address = $null
 if (-not [Uri]::TryCreate($Amiki, [UriKind]::Absolute, [ref]$address) -or ($address.Scheme -ne 'https' -and $address.Host -ne 'localhost')) {
     throw 'Say where your Amiki is, starting with https://, like: install.ps1 -Amiki https://amiki.example.com'
 }
 
-Stop-Helper
-dotnet publish (Join-Path $PSScriptRoot 'Amiki.Desktop.csproj') -c Release -o $programFolder --nologo -v quiet
-if ($LASTEXITCODE -ne 0) { throw 'Building the helper failed, so nothing was started.' }
-@{ Amiki = $address.GetLeftPart([UriPartial]::Authority) } | ConvertTo-Json | Set-Content (Join-Path $programFolder 'desktop.json') -Encoding ASCII
-
+Install-Program $address.GetLeftPart([UriPartial]::Authority)
 New-Shortcut $startMenu ''
 if ($AtSignIn) { New-Shortcut $startup '--background' }
 elseif (Test-Path $startup) { Remove-Item $startup }
