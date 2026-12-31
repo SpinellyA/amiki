@@ -8,14 +8,19 @@
 
 <div class="explorer-bar">
     <nav class="explorer-path" aria-label="Folder">
-        <button type="button" class="explorer-crumb" disabled="@(_path.Length == 0)" @onclick='() => GoAsync("")'>@TopName</button>
+        <button type="button" class="explorer-crumb" disabled="@(_path.Length == 0 && _tags.Length == 0)" @onclick='() => GoAsync("")'>@TopName</button>
         @foreach (var (name, path) in Crumbs)
         {
             <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
             <button type="button" class="explorer-crumb" disabled="@(path == _path)" @onclick="() => GoAsync(path)">@name</button>
         }
+        @if (_tags.Length > 0)
+        {
+            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
+            <span class="explorer-crumb found">@(_entries is null ? "Searching…" : $"{FileSize.Count(_entries.Count)} found")</span>
+        }
     </nav>
-    <MudTextField T="string" Value="_search" ValueChanged="Search" Immediate="true" Placeholder="Search" Clearable="true" Margin="Margin.Dense"
+    <MudTextField T="string" Value="_search" ValueChanged="Search" Immediate="true" Placeholder="@(Place == FilePlace.Secret ? "Search names" : "Search")" Clearable="true" Margin="Margin.Dense"
                   Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="toolbar-field" />
     <MudSelect T="FileOrder" Value="_order" ValueChanged="SetOrder" Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="Sort by">
         @foreach (var order in Enum.GetValues<FileOrder>())
@@ -26,6 +31,14 @@
     <MudIconButton Icon="@Icons.Material.Outlined.Refresh" aria-label="Look again" title="Look again" OnClick="RefreshAsync" />
 </div>
 
+@if (_library is not null)
+{
+    <div class="explorer-tags">
+        <TagInput Library="_library" Value="@_tags" OnEnter="SearchTagsAsync" Placeholder="Search tags in all folders" />
+        <MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="ManageTagsAsync">Manage tags</MudButton>
+    </div>
+}
+
 @if (_entries is null)
 {
     <MudProgressLinear Color="Color.Primary" Indeterminate="true" aria-label="Loading the folder" />
@@ -34,7 +47,7 @@ else if (Shown is var shown && shown.Count == 0)
 {
     <div class="empty">
         <MudIcon Icon="@Icons.Material.Outlined.FolderOpen" Size="Size.Large" />
-        <MudText Typo="Typo.body1">@(_entries.Count > 0 ? "Nothing matches." : _path.Length > 0 ? "This folder is empty." : Empty)</MudText>
+        <MudText Typo="Typo.body1">@(_entries.Count > 0 ? "Nothing matches." : _tags.Length > 0 ? "No files with those tags." : _path.Length > 0 ? "This folder is empty." : Empty)</MudText>
     </div>
 }
 else
@@ -43,7 +56,8 @@ else
         @foreach (var entry in shown.Take(_limit))
         {
             <FileTile @key="(entry.Path, entry.IsFolder)" Entry="entry" Place="Place" CanPick="CanPick && !entry.IsFolder" Picked="Picked.Contains(entry.Path)"
-                      OnOpen="() => OpenAsync(entry)" OnPick="on => PickAsync(entry, on)" />
+                      OnOpen="() => OpenAsync(entry)" OnPick="on => PickAsync(entry, on)"
+                      HasMarks="_library is not null && !entry.IsFolder" OnTags="() => EditTagsAsync(entry)" OnCount="() => CountAsync(entry)" />
         }
     </div>
     @if (shown.Count > _limit)
@@ -72,10 +86,17 @@ else
     /// <summary>Amy couldn't do something, for example because the folder has locked.</summary>
     [Parameter] public EventCallback OnProblem { get; set; }
 
-    private IDialogReference? _viewer;
+    private static readonly DialogOptions Small = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true, CloseOnEscapeKey = true };
+
+    private IDialogReference? _dialog;
+    private bool _left;
     private List<FolderEntry>? _entries;
     private string _path = "";
     private string? _search;
+    /// <summary>The tag search being shown, or empty while looking through folders.</summary>
+    private string _tags = "";
+    /// <summary>Null in Downloads, and with an older Amy who doesn't know tags yet.</summary>
+    private TagLibrary? _library;
     private FileOrder _order;
     private int _limit = PageSize;
 
@@ -112,9 +133,10 @@ else
     /// <summary>Reads the current folder again. Back to the top if it's gone.</summary>
     public async Task RefreshAsync()
     {
-        var path = _path;
-        var reply = await Desktop.ListAsync(Place, path);
-        if (path != _path) return; // you've already moved on to another folder
+        var (path, tags) = (_path, _tags);
+        if (Place == FilePlace.Secret) await LoadTagsAsync();
+        var reply = tags.Length > 0 ? await Desktop.SearchTagsAsync(tags) : await Desktop.ListAsync(Place, path);
+        if (path != _path || tags != _tags) return; // you've already moved on to something else
         if (reply.Problem is { } problem)
         {
             Snackbar.Add(problem, Severity.Warning);
@@ -127,10 +149,75 @@ else
         StateHasChanged();
     }
 
-    private Task GoAsync(string path)
+    private Task GoAsync(string path, string tags = "")
     {
-        (_path, _search, _limit, _entries) = (path, null, PageSize, null);
+        (_path, _tags, _search, _limit, _entries) = (path, tags, null, PageSize, null);
         return RefreshAsync();
+    }
+
+    /// <summary>Shows files with these tags from every folder. With nothing to look for, back to the top.</summary>
+    private async Task FindAsync(string tags)
+    {
+        await GoAsync("", tags);
+        StateHasChanged();
+    }
+
+    // What you searched for stays in the field.
+    private async Task<bool> SearchTagsAsync(string tags)
+    {
+        await FindAsync(tags);
+        return false;
+    }
+
+    private async Task LoadTagsAsync() => _library = (await Desktop.TagsAsync()).Value;
+
+    private async Task EditTagsAsync(FolderEntry entry)
+    {
+        var parameters = new DialogParameters<FileMarksDialog>
+        {
+            { d => d.Path, entry.Path },
+            { d => d.OnChanged, MarksChanged(entry.Path) },
+            { d => d.OnSearch, TagPicked },
+        };
+        _dialog = await Dialogs.ShowAsync<FileMarksDialog>(entry.Name, parameters, Small);
+    }
+
+    private async Task ManageTagsAsync()
+    {
+        var parameters = new DialogParameters<TagLibraryDialog> { { d => d.OnSearch, TagPicked } };
+        _dialog = await Dialogs.ShowAsync<TagLibraryDialog>("Tags", parameters, Small);
+        await _dialog.Result;
+        if (!_left) await RefreshAsync(); // a deleted tag is gone from the files too
+    }
+
+    private async Task CountAsync(FolderEntry entry)
+    {
+        var reply = await Desktop.CountAsync(entry.Path);
+        if (reply.Value is { } marks) Update(entry.Path, marks);
+        else
+        {
+            Snackbar.Add(reply.Problem!, Severity.Warning);
+            await OnProblem.InvokeAsync();
+        }
+    }
+
+    private EventCallback<FileMarks> MarksChanged(string path) => EventCallback.Factory.Create<FileMarks>(this, async marks =>
+    {
+        Update(path, marks);
+        await LoadTagsAsync();
+    });
+
+    private EventCallback<string> TagPicked => EventCallback.Factory.Create<string>(this, async tag =>
+    {
+        _dialog?.Close();
+        await FindAsync(tag);
+    });
+
+    // In place, so files don't jump around or vanish from a search while you're tagging them.
+    private void Update(string path, FileMarks marks)
+    {
+        var at = _entries?.FindIndex(e => e.Path == path) ?? -1;
+        if (at >= 0) _entries![at] = _entries[at] with { Marks = marks };
     }
 
     private async Task OpenAsync(FolderEntry entry)
@@ -158,9 +245,11 @@ else
             var parameters = new DialogParameters<FileViewer>
             {
                 { d => d.File, file },
+                { d => d.OnMarksChanged, MarksChanged(file.Path!) },
+                { d => d.OnSearch, TagPicked },
                 { d => d.OnOpenInWindows, EventCallback.Factory.Create(this, async () => await ShowAsync(await Desktop.OpenAsync(Place, file.Path!, inWindows: true))) },
             };
-            _viewer = await Dialogs.ShowAsync<FileViewer>(file.Name, parameters, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, CloseOnEscapeKey = true });
+            _dialog = await Dialogs.ShowAsync<FileViewer>(file.Name, parameters, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, CloseOnEscapeKey = true });
             return;
         }
         var said = file.As switch
@@ -173,8 +262,12 @@ else
         if (said is not null) Snackbar.Add(said, Severity.Normal);
     }
 
-    // Leaving, or the folder locking, takes the file off the screen too.
-    public void Dispose() => _viewer?.Close();
+    // Leaving, or the folder locking, takes the open file or its tags off the screen too.
+    public void Dispose()
+    {
+        _left = true;
+        _dialog?.Close();
+    }
 
     private Task PickAsync(FolderEntry entry, bool on)
     {

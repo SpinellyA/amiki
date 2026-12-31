@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Amiki.Contracts.Desktop;
 using Amiki.Desktop.Files;
+using Amiki.Desktop.Tags;
 
 namespace Amiki.Desktop.Encryption;
 
@@ -9,7 +10,7 @@ namespace Amiki.Desktop.Encryption;
 /// Stopping it, or the PC losing power, is fine at any moment: every file is always whole in at
 /// least one form, and starting again carries on with what's left.
 /// </summary>
-public sealed class EncryptionJob(Vault vault, SecretFolder secret)
+public sealed class EncryptionJob(Vault vault, SecretFolder secret, FolderTags tags)
 {
     private const int MaxProblems = 50;
 
@@ -86,9 +87,20 @@ public sealed class EncryptionJob(Vault vault, SecretFolder secret)
 
     private async Task DecryptAsync(OpenVault open, IReadOnlyList<LockedFileInfo> files, CancellationToken ct)
     {
+        var renamed = new Dictionary<string, string>();
+        var finished = true;
         foreach (var file in files)
-            if (!await TryAsync(file.Path, file.Bytes, () => open.TakeOutAsync(file.Path, Path.Combine(open.Folder, file.Path.Replace('/', '\\')), Count, ct))) return;
-        await vault.TurnOffAsync();
+        {
+            finished = await TryAsync(file.Path, file.Bytes, async () =>
+            {
+                var plain = await open.TakeOutAsync(file.Path, Path.Combine(open.Folder, file.Path.Replace('/', '\\')), Count, ct);
+                var path = Path.GetRelativePath(open.Folder, plain).Replace('\\', '/');
+                if (path != file.Path) renamed[file.Path] = path; // something else already had its name
+            });
+            if (!finished) break;
+        }
+        await tags.RenameAsync(renamed);
+        if (finished) await vault.TurnOffAsync();
     }
 
     /// <summary>One file. A problem with it is noted and the run goes on; false means the run has to stop.</summary>

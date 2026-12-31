@@ -8,6 +8,10 @@ public sealed class PlainFiles(string top, IThumbnailMaker thumbnails, IFileOpen
 {
     public IReadOnlyList<FolderEntry>? List(string? path) => FileBrowser.List(top, path);
 
+    public IReadOnlyList<FolderEntry> All() => FileBrowser.ListAll(top);
+
+    public bool Has(string path) => FileBrowser.Find(top, path) is FileInfo;
+
     public async Task<byte[]?> ThumbnailAsync(string path, CancellationToken ct) =>
         FileBrowser.Find(top, path) is FileInfo file && FolderEntry.KindOf(file.Name) != FileKind.Other ? await thumbnails.MakeAsync(file.FullName, ct) : null;
 

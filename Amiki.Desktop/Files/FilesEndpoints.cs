@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Amiki.Contracts.Desktop;
 using Amiki.Desktop.Encryption;
+using Amiki.Desktop.Tags;
 
 namespace Amiki.Desktop.Files;
 
@@ -46,10 +47,14 @@ public static class FilesEndpoints
                 : No("Nothing in there opens in a viewer: no pictures, videos, music or documents.");
         });
 
-        app.MapGet("/files/{place}", (FilePlace place, string? path, Places places) =>
+        app.MapGet("/files/{place}", async (FilePlace place, string? path, Places places, FolderTags tags) =>
         {
             if (!places.TryGet(place, out var files, out var problem)) return No(problem);
-            return files.List(path) is { } entries ? Results.Ok(entries) : No("That folder isn't there any more.");
+            if (files.List(path) is not { } entries) return No("That folder isn't there any more.");
+            // Files are still listed when their tags can't be read.
+            return place == FilePlace.Secret && (await tags.ReadAsync()).Book is { } book
+                ? Results.Ok(entries.Select(e => e.IsFolder ? e : e with { Marks = book.Of(e.Path) }))
+                : Results.Ok(entries);
         });
 
         app.MapGet("/files/{place}/thumbnail", async (FilePlace place, string path, Places places, CancellationToken ct) =>

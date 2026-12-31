@@ -3,6 +3,7 @@ using Amiki.Desktop.Encryption;
 using Amiki.Desktop.Files;
 using Amiki.Desktop.Security;
 using Amiki.Desktop.Settings;
+using Amiki.Desktop.Tags;
 using Amiki.Desktop.Thumbnails;
 using Amiki.Desktop.Updates;
 
@@ -32,6 +33,7 @@ public static class DesktopHost
         builder.Services.AddSingleton<ViewTickets>();
         builder.Services.AddSingleton<TemporaryCopies>();
         builder.Services.AddSingleton<Vault>();
+        builder.Services.AddSingleton<FolderTags>();
         builder.Services.AddSingleton<EncryptionJob>();
         builder.Services.AddSingleton<AutoLock>();
         builder.Services.AddHostedService(services => services.GetRequiredService<AutoLock>());
@@ -46,6 +48,7 @@ public static class DesktopHost
         var app = builder.Build();
         app.UseMiddleware<RequestGuard>();
         app.MapFiles();
+        app.MapTags();
         app.MapEncryption();
         app.MapUpdates();
         return app;

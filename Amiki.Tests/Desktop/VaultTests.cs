@@ -2,6 +2,7 @@ using Amiki.Contracts.Desktop;
 using Amiki.Desktop.Encryption;
 using Amiki.Desktop.Files;
 using Amiki.Desktop.Settings;
+using Amiki.Desktop.Tags;
 
 namespace Amiki.Tests.Desktop;
 
@@ -262,6 +263,54 @@ public sealed class VaultTests : IDisposable
     }
 
     [Fact]
+    public async Task Tags_are_encrypted_with_the_folder_and_readable_again_after()
+    {
+        var tags = new FolderTags(_vault);
+        Put("a.txt", "a");
+        Assert.Null(await tags.ChangeAsync(book => book.Add("a.txt", "secret_tag")));
+        Assert.Contains("secret_tag", File.ReadAllText(At(TagBookFile.Name)));
+
+        await TurnOnAsync();
+        Assert.DoesNotContain("secret_tag", File.ReadAllText(At(TagBookFile.Name)));
+        await RunAsync(EncryptionWork.Encrypt, 1);
+        Assert.Null(await tags.ChangeAsync(book => book.Add("a.txt", "another")));
+        Assert.DoesNotContain("another", File.ReadAllText(At(TagBookFile.Name)));
+
+        await _vault.LockAsync();
+        Assert.Null((await tags.ReadAsync()).Book);
+        Assert.NotNull(await tags.ChangeAsync(_ => null));
+        Assert.Null(await _vault.UnlockAsync(Password));
+
+        // Another a.txt is in the way, so the tagged one comes out as "a (2).txt", tags and all.
+        Put("a.txt", "in the way");
+        await RunAsync(EncryptionWork.Decrypt, 1);
+        Assert.Equal(EncryptionState.Off, _vault.StateOf(Top));
+        Assert.Equal(["another", "secret_tag"], (await tags.ReadAsync()).Book!.Of("a (2).txt").Tags);
+        Assert.Contains("secret_tag", File.ReadAllText(At(TagBookFile.Name)));
+    }
+
+    [Fact]
+    public async Task Damaged_tags_are_never_started_over_and_dont_block_the_files()
+    {
+        var tags = new FolderTags(_vault);
+        Put("a.txt", "a");
+        await TurnOnAsync();
+        await RunAsync(EncryptionWork.Encrypt, 1);
+        Assert.Null(await tags.ChangeAsync(book => book.Add("a.txt", "x")));
+        await _vault.LockAsync();
+        var damaged = File.ReadAllBytes(At(TagBookFile.Name));
+        damaged[^1] ^= 1;
+        File.SetAttributes(At(TagBookFile.Name), FileAttributes.Normal);
+        File.WriteAllBytes(At(TagBookFile.Name), damaged);
+
+        Assert.Null(await _vault.UnlockAsync(Password));
+        Assert.Contains(TagBookFile.Name, await tags.ChangeAsync(book => book.Add("a.txt", "y")));
+        Assert.Equal(damaged, File.ReadAllBytes(At(TagBookFile.Name)));
+        await RunAsync(EncryptionWork.Decrypt, 1);
+        Assert.Equal("a", File.ReadAllText(At("a.txt")));
+    }
+
+    [Fact]
     public async Task It_locks_by_itself_after_a_while()
     {
         var clock = new ManualClock();
@@ -281,7 +330,7 @@ public sealed class VaultTests : IDisposable
     private (Vault, EncryptionJob) NewAmy(TimeProvider? time = null)
     {
         var vault = new Vault(_secret, new KeyFiles(_settings), new FakeThumbnails(), _tickets, _copies, time ?? TimeProvider.System);
-        return (vault, new EncryptionJob(vault, _secret));
+        return (vault, new EncryptionJob(vault, _secret, new FolderTags(vault)));
     }
 
     private async Task<string> TurnOnAsync()

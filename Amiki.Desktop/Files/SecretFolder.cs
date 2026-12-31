@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Amiki.Desktop.Encryption;
 using Amiki.Desktop.Settings;
+using Amiki.Desktop.Tags;
 
 namespace Amiki.Desktop.Files;
 
@@ -69,7 +70,7 @@ public sealed class SecretFolder(FolderRules rules, DesktopSettingsFile settings
 
     private static bool IsAmys(FileInfo file, string folder) =>
         IsIn(file, folder)
-            ? file.Name is MarkerName or KeyFiles.Name
+            ? file.Name is MarkerName or KeyFiles.Name or TagBookFile.Name or TagBookFile.UnfinishedName
             : IsIn(file, Path.Combine(folder, LockedFolderName)) && file.Name.Contains(LockedFileFormat.Extension);
 
     private static bool IsIn(FileInfo file, string folder) => file.DirectoryName!.Equals(folder, StringComparison.OrdinalIgnoreCase);

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Amiki.Contracts.Desktop;
 using Amiki.Desktop.Files;
+using Amiki.Desktop.Tags;
 using Amiki.Desktop.Thumbnails;
 
 namespace Amiki.Desktop.Encryption;
@@ -35,6 +36,20 @@ public sealed class Vault(
         problem = "The secret folder is locked.";
         return false;
     }
+
+    /// <summary>
+    /// Works on the folder while nobody can lock it or turn encryption on or off. The work gets the
+    /// folder and, when it's encrypted, the unlocked vault. Returns what the work said, or why it
+    /// can't be done now.
+    /// </summary>
+    public Task<string?> WithFolderAsync(Func<string, OpenVault?, Task<string?>> work) => InTurnAsync(async () =>
+    {
+        if (!secret.TryGet(out var folder, out var problem)) return problem;
+        if (StateOf(folder) == EncryptionState.Off) return await work(folder, null);
+        if (!TryGet(out var open, out problem)) return problem;
+        Touch();
+        return await work(folder, open);
+    });
 
     public SecretFolderStatus Status()
     {
@@ -102,6 +117,7 @@ public sealed class Vault(
     public Task<bool> TurnOffAsync() => InTurnAsync(async () =>
     {
         if (!TryGet(out var open, out _) || OpenVault.LockedFiles(open.Folder).Any()) return false;
+        if (!await TryTagsAsync(() => TagBookFile.UnsealAsync(open))) return false;
         await CloseAsync();
         KeyFiles.RemoveFrom(open.Folder);
         var locked = OpenVault.LockedFolder(open.Folder);
@@ -119,6 +135,7 @@ public sealed class Vault(
     private async Task OpenAsync(string folder, VaultKey key)
     {
         var open = new OpenVault(folder, key, thumbnails);
+        await TryTagsAsync(() => TagBookFile.SealAsync(open));
         await CloseAsync();
         Touch();
         _open = open;
@@ -131,6 +148,15 @@ public sealed class Vault(
         tickets.Clear();
         copies.Clear();
         if (open is not null) await open.CloseAsync();
+    }
+
+    /// <summary>False when Windows got in the way. Damaged tags are left as they are; they don't hold up the files.</summary>
+    private static async Task<bool> TryTagsAsync(Func<Task> work)
+    {
+        try { await work(); }
+        catch (InvalidDataException) { return true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+        return true;
     }
 
     // Without a key file, any encrypted file can tell whether the key is the right one.

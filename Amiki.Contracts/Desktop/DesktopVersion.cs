@@ -6,5 +6,5 @@ namespace Amiki.Contracts.Desktop;
 /// </summary>
 public static class DesktopVersion
 {
-    public const int Current = 2;
+    public const int Current = 3;
 }

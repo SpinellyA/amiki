@@ -162,6 +162,19 @@ public sealed class OpenVault
         finally { _writing.Release(); }
     }
 
+    /// <summary>Encrypts something of Amy's own, like the tags, in the same way as a file.</summary>
+    public Task WriteNoteAsync(byte[] note, string name, Stream to) =>
+        LockedFileWriter.WriteAsync(new MemoryStream(note), to, new(name, note.Length, DateTime.UtcNow), null, _key, null, CancellationToken.None);
+
+    /// <exception cref="InvalidDataException">It's damaged, or was encrypted with another key.</exception>
+    public byte[] ReadNote(string location)
+    {
+        using var stream = new LockedFileStream(location, _key);
+        var note = new byte[stream.Length];
+        stream.ReadExactly(note);
+        return note;
+    }
+
     /// <summary>Clears out what a run that was cut off left behind. The originals of those are still there.</summary>
     public async Task RemoveUnfinishedAsync()
     {

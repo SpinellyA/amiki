@@ -16,6 +16,17 @@
         <span class="tile-name">@Entry.Name</span>
         <span class="tile-meta">@(Entry.IsFolder ? "Folder" : $"{FileSize.Format(Entry.Bytes)} · {When.Short(Entry.ChangedAt)}")</span>
     </button>
+    @if (HasMarks)
+    {
+        <div class="tile-marks">
+            <button type="button" class="tile-mark" title="@TagsTitle" aria-label="@($"Tags of {Entry.Name}: {Marks.Tags.Count}")" @onclick="() => OnTags.InvokeAsync()">
+                <MudIcon Icon="@Icons.Material.Outlined.Sell" />@Marks.Tags.Count
+            </button>
+            <button type="button" class="tile-mark" title="Add one" aria-label="@($"Counter of {Entry.Name}: {Marks.Count}. Add one")" @onclick="() => OnCount.InvokeAsync()">
+                <MudIcon Icon="@Icons.Material.Filled.Add" />@Marks.Count
+            </button>
+        </div>
+    }
     @if (CanPick)
     {
         <span class="tile-pick">
@@ -31,6 +42,16 @@
     [Parameter] public bool Picked { get; set; }
     [Parameter] public EventCallback OnOpen { get; set; }
     [Parameter] public EventCallback<bool> OnPick { get; set; }
+
+    /// <summary>Show its tags and counter.</summary>
+    [Parameter] public bool HasMarks { get; set; }
+    [Parameter] public EventCallback OnTags { get; set; }
+    /// <summary>The counter was clicked, to add one.</summary>
+    [Parameter] public EventCallback OnCount { get; set; }
+
+    private FileMarks Marks => Entry.Marks ?? FileMarks.None;
+
+    private string TagsTitle => Marks.Tags.Count == 0 ? "Add tags" : string.Join(' ', Marks.Tags);
 
     private bool HasThumbnail => !Entry.IsFolder && Entry.Kind != FileKind.Other;
 

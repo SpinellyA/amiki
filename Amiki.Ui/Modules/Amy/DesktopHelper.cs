@@ -37,6 +37,36 @@ public sealed class DesktopHelper(IJSRuntime js, IAmyConnection connection)
     public Task<DesktopReply<OpenedFile>> OpenAsync(FilePlace place, string path, bool inWindows = false) =>
         SendAsync<OpenedFile>(HttpMethod.Post, $"files/{place}/open", new OpenFileRequest(path, inWindows));
 
+    /// <summary>Every tag and category of the secret folder.</summary>
+    public Task<DesktopReply<TagLibrary>> TagsAsync() => SendAsync<TagLibrary>(HttpMethod.Get, "tags");
+
+    /// <param name="query">Tags with spaces between; "-tag" leaves files out, "gen*" is anything starting with gen.</param>
+    public Task<DesktopReply<List<FolderEntry>>> SearchTagsAsync(string query) =>
+        SendAsync<List<FolderEntry>>(HttpMethod.Get, $"tags/search?query={Uri.EscapeDataString(query)}");
+
+    /// <summary>A file's tags and counter.</summary>
+    public Task<DesktopReply<FileMarks>> MarksAsync(string path) => SendAsync<FileMarks>(HttpMethod.Get, $"tags/file?path={Uri.EscapeDataString(path)}");
+
+    public Task<DesktopReply<FileMarks>> AddTagsAsync(string path, string tags) =>
+        SendAsync<FileMarks>(HttpMethod.Post, "tags/file/add", new TagFileRequest(path, tags));
+
+    public Task<DesktopReply<FileMarks>> RemoveTagsAsync(string path, string tags) =>
+        SendAsync<FileMarks>(HttpMethod.Post, "tags/file/remove", new TagFileRequest(path, tags));
+
+    public Task<DesktopReply<FileMarks>> CountAsync(string path, bool up = true) =>
+        SendAsync<FileMarks>(HttpMethod.Post, "tags/file/count", new CountFileRequest(path, up));
+
+    public Task<DesktopReply<TagLibrary>> SetTagCategoryAsync(string tag, string category) =>
+        SendAsync<TagLibrary>(HttpMethod.Put, "tags/category", new SetTagCategoryRequest(tag, category));
+
+    public Task<DesktopReply<TagLibrary>> DeleteTagAsync(string tag) => SendAsync<TagLibrary>(HttpMethod.Post, "tags/delete", new DeleteTagRequest(tag));
+
+    /// <summary>Adds a category, or changes its color.</summary>
+    public Task<DesktopReply<TagLibrary>> SaveCategoryAsync(TagCategory category) => SendAsync<TagLibrary>(HttpMethod.Put, "categories", category);
+
+    public Task<DesktopReply<TagLibrary>> DeleteCategoryAsync(string category) =>
+        SendAsync<TagLibrary>(HttpMethod.Post, "categories/delete", new DeleteCategoryRequest(category));
+
     public Task<DesktopReply<MoveFilesResult>> MoveAsync(IReadOnlyList<string> paths) =>
         SendAsync<MoveFilesResult>(HttpMethod.Post, "downloads/move", new MoveFilesRequest(paths));
 

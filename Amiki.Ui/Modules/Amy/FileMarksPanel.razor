@@ -1,0 +1,93 @@
+@* One file's tags by category, a field to add more, and its counter. *@
+@inject DesktopHelper Desktop
+
+@if (_library is not null && _marks is not null)
+{
+    <div class="marks">
+        @foreach (var category in _library.Categories.OrderBy(c => c.Name == TagCategory.Generic))
+        {
+            var tags = _marks.Tags.Where(t => CategoryOf(t) == category.Name).ToList();
+            if (tags.Count == 0) continue;
+            <div class="marks-line">
+                <span class="muted marks-category">@category.Name</span>
+                @foreach (var tag in tags)
+                {
+                    <span @key="tag" class="tag @TagColors.Class(category.Color)">
+                        <button type="button" class="tag-name" title="Find files with this tag" @onclick="() => OnSearch.InvokeAsync(tag)">@tag</button>
+                        <button type="button" class="tag-remove" aria-label="@($"Take {tag} off")" title="Take off" @onclick="() => ShowAsync(Desktop.RemoveTagsAsync(Path, tag))">
+                            <MudIcon Icon="@Icons.Material.Filled.Close" />
+                        </button>
+                    </span>
+                }
+            </div>
+        }
+        <div class="marks-add">
+            <TagInput Library="_library" Placeholder="Add tags" NewLabel="new" OnEnter="AddAsync" />
+            <MudSelect T="string" @bind-Value="_category" Label="New tags are" Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var category in _library.Categories)
+                {
+                    <MudSelectItem Value="@category.Name">@category.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <div class="marks-count" role="group" aria-label="Counter">
+                <MudIconButton Icon="@Icons.Material.Filled.Remove" Size="Size.Small" aria-label="One less" Disabled="_marks.Count == 0" OnClick="() => ShowAsync(Desktop.CountAsync(Path, up: false))" />
+                <span aria-live="polite">@_marks.Count</span>
+                <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small" Color="Color.Primary" aria-label="One more" OnClick="() => ShowAsync(Desktop.CountAsync(Path))" />
+            </div>
+        </div>
+        <div class="@(_problem is null ? "muted" : "marks-problem") marks-help" role="status">@(_problem ?? "A space starts the next tag, so write genshin_impact, not genshin impact.")</div>
+    </div>
+}
+else if (_problem is not null)
+{
+    <MudAlert Severity="Severity.Warning" Dense="true">@_problem</MudAlert>
+}
+
+@code {
+    /// <summary>The file in the secret folder, as listed.</summary>
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+    [Parameter] public EventCallback<FileMarks> OnChanged { get; set; }
+    /// <summary>Asked for all files with this tag.</summary>
+    [Parameter] public EventCallback<string> OnSearch { get; set; }
+
+    private TagLibrary? _library;
+    private FileMarks? _marks;
+    private string _category = TagCategory.Generic;
+    private string? _problem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var marks = await Desktop.MarksAsync(Path);
+        var library = await Desktop.TagsAsync();
+        (_marks, _library, _problem) = (marks.Value, library.Value, marks.Problem ?? library.Problem);
+    }
+
+    private string CategoryOf(string tag) => Known(tag)?.Category ?? TagCategory.Generic;
+
+    private Tag? Known(string tag) => _library!.Tags.FirstOrDefault(t => t.Name == tag);
+
+    /// <summary>True when they were added. Refused ones stay in the field, to be corrected.</summary>
+    private async Task<bool> AddAsync(string line)
+    {
+        if (line.Length == 0) return false;
+        var words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(WithCategory);
+        await ShowAsync(Desktop.AddTagsAsync(Path, string.Join(' ', words)));
+        StateHasChanged();
+        return _problem is null;
+    }
+
+    // The chosen category is only for tags that don't exist yet; the others keep the one they have.
+    private string WithCategory(string word) =>
+        _category == TagCategory.Generic || Known(word) is not null || TagSuggestions.NameIn(word, _library!) != word ? word : $"{_category}:{word}";
+
+    private async Task ShowAsync(Task<DesktopReply<FileMarks>> asked)
+    {
+        var reply = await asked;
+        _problem = reply.Problem;
+        if (reply.Value is not { } marks) return;
+        // Their categories first, or a new tag would show up as generic for a moment.
+        _library = (await Desktop.TagsAsync()).Value ?? _library;
+        _marks = marks;
+        await OnChanged.InvokeAsync(marks);
+    }
+}

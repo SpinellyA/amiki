@@ -2958,8 +2958,89 @@ html, body {
     user-select: all;
 }
 
-.viewer { display: grid; place-items: center; min-height: 40vh; }
-.viewer img, .viewer video { max-width: 100%; max-height: 72vh; border-radius: 6px; }
+/* Leaves room below for the file's tags and counter. */
+.viewer { --tallest: max(40vh, calc(100vh - 24rem)); display: grid; place-items: center; min-height: 30vh; }
+.viewer img, .viewer video { max-width: 100%; max-height: var(--tallest); border-radius: 6px; }
 .viewer audio { width: min(100%, 32rem); }
-.viewer iframe { width: 100%; height: 72vh; border: none; border-radius: 6px; }
-.viewer pre { justify-self: stretch; align-self: start; max-height: 72vh; margin: 0; overflow: auto; font-size: 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.viewer iframe { width: 100%; height: var(--tallest); border: none; border-radius: 6px; }
+.viewer pre { justify-self: stretch; align-self: start; max-height: var(--tallest); margin: 0; overflow: auto; font-size: 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- Amy: tags ---------- */
+
+/* Mixed with the text color, so every one stays readable in light and dark. */
+.tag-blue { --tag: #3b82f6; }
+.tag-red { --tag: #e5484d; }
+.tag-purple { --tag: #a855f7; }
+.tag-green { --tag: #22a35a; }
+.tag-orange { --tag: #f08c1a; }
+.tag-pink { --tag: #ec4899; }
+.tag-teal { --tag: #14a3a3; }
+.tag-grey { --tag: #8b8f98; }
+
+.tag, .tag-suggestion > :first-child { color: color-mix(in srgb, var(--tag, currentColor) 62%, var(--mud-palette-text-primary)); }
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--tag) 16%, transparent);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.tag button, .tile-mark { border: none; background: none; color: inherit; font: inherit; cursor: pointer; }
+.tag .tag-name { padding: 0.2rem 0.5rem; overflow-wrap: anywhere; text-align: left; }
+.tag button.tag-name:hover { text-decoration: underline; }
+.tag .tag-remove { display: inline-flex; padding: 0.3rem 0.4rem 0.3rem 0; opacity: 0.7; }
+.tag .tag-remove:hover { opacity: 1; }
+.tag-remove .mud-icon-root { font-size: 0.9rem; }
+.tag button:focus-visible, .tile-mark:focus-visible, .tag-color:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; }
+
+.tag-suggestion { display: flex; justify-content: space-between; gap: 1rem; width: 100%; overflow-wrap: anywhere; }
+
+.explorer-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+.explorer-tags .mud-input-control { margin-top: 0; }
+.explorer-tags > :first-child { flex: 1 1 14rem; min-width: 0; }
+.explorer-crumb.found { color: var(--mud-palette-text-primary); font-weight: 600; cursor: default; }
+.explorer-crumb.found:hover { background: none; }
+
+.tile-marks { display: flex; gap: 0.25rem; padding: 0 0.35rem 0.35rem; }
+.tile-mark {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 2rem;
+    border-radius: 6px;
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+}
+.tile-mark:hover { background: var(--mud-palette-action-default-hover); color: var(--mud-palette-text-primary); }
+.tile-mark:active { transform: scale(0.96); }
+.tile-mark .mud-icon-root { font-size: 1rem; }
+
+.marks { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+.marks-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.marks-category { min-width: 4.5rem; font-size: 0.8rem; }
+.marks-add { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+.marks-add > .mud-select { flex: 0 1 9rem; }
+.marks-add > :first-child { flex: 1 1 14rem; min-width: 0; }
+.marks-add .mud-input-control { margin-top: 0; }
+.marks-count { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: auto; font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.marks-count > span { min-width: 2ch; text-align: center; }
+.marks-help { font-size: 0.8rem; }
+.marks-problem { color: var(--mud-palette-error); }
+
+.tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.25rem 0; }
+.tag-row > .mud-select { flex: 0 1 9rem; }
+.tag-row > .tag-row-name { display: flex; flex: 1 1 9rem; align-items: center; gap: 0.5rem; min-width: 0; }
+.tag-row .mud-input-control { margin-top: 0; }
+.tag-row > .mud-input-control { flex: 1 1 9rem; }
+.tag-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 1.25rem; }
+.tag-list-head > .mud-input-control { flex: 0 1 14rem; margin-top: 0; }
+.tag-colors { display: inline-flex; gap: 0.3rem; }
+.tag-color { width: 1.4rem; height: 1.4rem; padding: 2px; border: 2px solid transparent; border-radius: 50%; background: var(--tag) content-box; cursor: pointer; }
+.tag-color[aria-checked="true"] { border-color: var(--mud-palette-text-primary); }

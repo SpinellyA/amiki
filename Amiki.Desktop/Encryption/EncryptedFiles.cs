@@ -26,6 +26,10 @@ public sealed class EncryptedFiles(OpenVault open, ViewTickets tickets, Temporar
         return [.. folders.OrderByDescending(e => e.ChangedAt), .. files.OrderByDescending(e => e.ChangedAt)];
     }
 
+    public IReadOnlyList<FolderEntry> All() => [.. open.Files.Select(f => new FolderEntry(f.Name, f.Path, false, f.Bytes, f.ChangedAtUtc.ToLocalTime()))];
+
+    public bool Has(string path) => open.Find(path) is not null;
+
     public Task<byte[]?> ThumbnailAsync(string path, CancellationToken ct)
     {
         using var file = open.Read(path);

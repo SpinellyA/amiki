@@ -1,5 +1,6 @@
 using Amiki.Contracts.Desktop;
 using Amiki.Desktop.Encryption;
+using Amiki.Desktop.Tags;
 
 namespace Amiki.Desktop.Files;
 
@@ -7,7 +8,7 @@ namespace Amiki.Desktop.Files;
 /// Moves files between Downloads and the secret folder, encrypting or decrypting on the way when
 /// that's on. Can put the last batch from Downloads back. Never replaces a file.
 /// </summary>
-public sealed class FileMover(DesktopOptions options)
+public sealed class FileMover(DesktopOptions options, FolderTags tags)
 {
     private readonly SemaphoreSlim _turn = new(1);
     private List<(string From, string Path)> _last = [];
@@ -23,6 +24,7 @@ public sealed class FileMover(DesktopOptions options)
             else await TryAsync(file.Name, problems, async () => done.Add((file.FullName, await secret.AddAsync(file))));
         }
         if (done.Count > 0) _last = done;
+        await tags.ForgetAsync([.. done.Select(d => d.Path)]); // whatever had this name before is gone
         return new MoveFilesResult(done.Count, problems);
     });
 
@@ -34,18 +36,20 @@ public sealed class FileMover(DesktopOptions options)
         foreach (var moved in _last)
             if (!await TryAsync(NameOf(moved.Path), problems, () => secret.TakeOutAsync(moved.Path, moved.From))) stuck.Add(moved);
         var back = _last.Count - stuck.Count;
+        await tags.ForgetAsync([.. _last.Except(stuck).Select(m => m.Path)]);
         _last = stuck;
         return new MoveFilesResult(back, problems);
     });
 
-    /// <param name="paths">Listed paths of files in the secret folder. They end up in Downloads as ordinary files.</param>
+    /// <param name="paths">Listed paths of files in the secret folder. They end up in Downloads as ordinary files, without their tags.</param>
     public Task<MoveFilesResult> TakeOutAsync(IReadOnlyList<string> paths, IFolderFiles secret) => InTurnAsync(async () =>
     {
-        var done = 0;
+        var done = new List<string>();
         var problems = new List<string>();
         foreach (var path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
-            if (await TryAsync(NameOf(path), problems, () => secret.TakeOutAsync(path, Path.Combine(options.Downloads, NameOf(path))))) done++;
-        return new MoveFilesResult(done, problems);
+            if (await TryAsync(NameOf(path), problems, () => secret.TakeOutAsync(path, Path.Combine(options.Downloads, NameOf(path))))) done.Add(path);
+        await tags.ForgetAsync(done);
+        return new MoveFilesResult(done.Count, problems);
     });
 
     /// <summary>False (with a problem added) when the file stayed put.</summary>

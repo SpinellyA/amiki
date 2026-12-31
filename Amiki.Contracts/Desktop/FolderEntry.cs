@@ -2,7 +2,8 @@ namespace Amiki.Contracts.Desktop;
 
 /// <summary>One file or folder, as the explorer shows it.</summary>
 /// <param name="Path">From the top of its place, with forward slashes: "Trip/beach.jpg".</param>
-public sealed record FolderEntry(string Name, string Path, bool IsFolder, long Bytes, DateTime ChangedAt)
+/// <param name="Marks">Its tags and counter. Only files in the secret folder have them.</param>
+public sealed record FolderEntry(string Name, string Path, bool IsFolder, long Bytes, DateTime ChangedAt, FileMarks? Marks = null)
 {
     private static readonly Dictionary<string, FileKind> Kinds = new(StringComparer.OrdinalIgnoreCase);
 

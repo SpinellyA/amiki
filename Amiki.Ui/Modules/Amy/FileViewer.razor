@@ -37,6 +37,7 @@
                 <MudProgressLinear Color="Color.Primary" Indeterminate="true" aria-label="Opening the file" />
             }
         </div>
+        <FileMarksPanel Path="@(File.Path!)" OnChanged="OnMarksChanged" OnSearch="OnSearch" />
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="OpenInWindowsAsync" title="Makes a temporary copy, which Amy deletes when the folder locks">Open in Windows</MudButton>
@@ -49,6 +50,11 @@
     [Parameter, EditorRequired] public OpenedFile File { get; set; } = default!;
     /// <summary>Asked to open it in a Windows program instead.</summary>
     [Parameter] public EventCallback OnOpenInWindows { get; set; }
+
+    /// <summary>Its tags or counter changed.</summary>
+    [Parameter] public EventCallback<FileMarks> OnMarksChanged { get; set; }
+    /// <summary>Asked for all files with a tag.</summary>
+    [Parameter] public EventCallback<string> OnSearch { get; set; }
 
     private bool _failed;
     private string? _text;

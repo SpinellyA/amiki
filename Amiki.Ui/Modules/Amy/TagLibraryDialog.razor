@@ -1,0 +1,122 @@
+@* Categories with their colors, and what kind every tag is. *@
+@inject DesktopHelper Desktop
+@inject IDialogService Dialogs
+
+<MudDialog>
+    <DialogContent>
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_problem</MudAlert>
+        }
+        @if (_library is not null)
+        {
+            <MudText Typo="Typo.subtitle1" HtmlTag="h2">Categories</MudText>
+            @foreach (var category in _library.Categories)
+            {
+                <div class="tag-row" @key="category.Name">
+                    <span class="tag-row-name"><span class="tag @TagColors.Class(category.Color)"><span class="tag-name">@category.Name</span></span></span>
+                    <TagColorPicker Value="category.Color" ValueChanged="color => ShowAsync(Desktop.SaveCategoryAsync(category with { Color = color }))" />
+                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@($"Delete {category.Name}")"
+                                   Disabled="category.Name == TagCategory.Generic" OnClick="() => DeleteCategoryAsync(category)" />
+                </div>
+            }
+            <div class="tag-row">
+                <MudTextField @bind-Value="_name" Immediate="true" Placeholder="New category" aria-label="New category" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="TagName.MaxLength" />
+                <TagColorPicker @bind-Value="_color" />
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Disabled="string.IsNullOrWhiteSpace(_name)" OnClick="AddCategoryAsync">Add</MudButton>
+            </div>
+
+            <div class="tag-list-head">
+                <MudText Typo="Typo.subtitle1" HtmlTag="h2">Tags</MudText>
+                @if (_library.Tags.Count > 0)
+                {
+                    <MudTextField @bind-Value="_find" Immediate="true" Placeholder="Find a tag" aria-label="Find a tag" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                }
+            </div>
+            @foreach (var tag in Found.Take(PageSize))
+            {
+                <div class="tag-row" @key="tag.Name">
+                    <span class="tag-row-name">
+                        <span class="tag @TagColors.ClassOf(tag.Category, _library)"><button type="button" class="tag-name" title="Find files with this tag" @onclick="() => SearchAsync(tag.Name)">@tag.Name</button></span>
+                        <span class="muted">@tag.Files</span>
+                    </span>
+                    <MudSelect T="string" Value="tag.Category" ValueChanged="category => ShowAsync(Desktop.SetTagCategoryAsync(tag.Name, category!))"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" aria-label="@($"Category of {tag.Name}")">
+                        @foreach (var category in _library.Categories)
+                        {
+                            <MudSelectItem Value="@category.Name">@category.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@($"Delete {tag.Name}")" OnClick="() => DeleteTagAsync(tag)" />
+                </div>
+            }
+            @if (_library.Tags.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="muted">None yet. Click the tag icon under a file to give it some.</MudText>
+            }
+            else if (Found.Count > PageSize)
+            {
+                <MudText Typo="Typo.body2" Class="muted">And @(Found.Count - PageSize) more. Type above to find one.</MudText>
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" OnClick="() => Dialog.Close()">Done</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const int PageSize = 30;
+
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public EventCallback<string> OnSearch { get; set; }
+
+    private TagLibrary? _library;
+    private string? _problem;
+    private string _name = "";
+    private TagColor _color = TagColor.Purple;
+    private string? _find;
+
+    private List<Tag> Found => [.. _library!.Tags.Where(t => t.Name.Contains(TagName.Clean(_find), StringComparison.Ordinal))];
+
+    protected override Task OnInitializedAsync() => ShowAsync(Desktop.TagsAsync());
+
+    private async Task ShowAsync(Task<DesktopReply<TagLibrary>> asked)
+    {
+        var reply = await asked;
+        (_library, _problem) = (reply.Value ?? _library, reply.Problem);
+    }
+
+    private async Task AddCategoryAsync()
+    {
+        if (_library!.Categories.Any(c => c.Name == TagName.Clean(_name)))
+        {
+            _problem = "You already have that category.";
+            return;
+        }
+        await ShowAsync(Desktop.SaveCategoryAsync(new(_name, _color)));
+        if (_problem is null) _name = "";
+    }
+
+    private async Task DeleteCategoryAsync(TagCategory category)
+    {
+        var tags = _library!.Tags.Count(t => t.Category == category.Name);
+        if (tags == 0 || await SureAsync($"Delete the category {category.Name}?", $"Its {tags} {(tags == 1 ? "tag becomes" : "tags become")} generic."))
+            await ShowAsync(Desktop.DeleteCategoryAsync(category.Name));
+    }
+
+    private async Task DeleteTagAsync(Tag tag)
+    {
+        if (tag.Files == 0 || await SureAsync($"Delete the tag {tag.Name}?", $"It comes off {FileSize.Count(tag.Files)}. The files stay."))
+            await ShowAsync(Desktop.DeleteTagAsync(tag.Name));
+    }
+
+    private async Task<bool> SureAsync(string title, string message) =>
+        await Dialogs.ShowMessageBoxAsync(title, message, yesText: "Delete", cancelText: "Cancel") == true;
+
+    private async Task SearchAsync(string tag)
+    {
+        Dialog.Close();
+        await OnSearch.InvokeAsync(tag);
+    }
+}

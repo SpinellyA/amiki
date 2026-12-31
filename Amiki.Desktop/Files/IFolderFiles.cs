@@ -11,6 +11,11 @@ public interface IFolderFiles
     /// <summary>What's directly in a folder: folders first, then files, newest first. Null when there's no such folder.</summary>
     IReadOnlyList<FolderEntry>? List(string? path);
 
+    /// <summary>Every file, from all folders.</summary>
+    IReadOnlyList<FolderEntry> All();
+
+    bool Has(string path);
+
     /// <summary>A small JPEG, or null when there isn't one.</summary>
     Task<byte[]?> ThumbnailAsync(string path, CancellationToken ct);
 

@@ -1,0 +1,38 @@
+@* Type tags with spaces between them, and get help finishing the last one. *@
+
+<MudAutocomplete @ref="_field" T="string" Value="Value" ValueChanged="PickAsync" SearchFunc="Suggest" Placeholder="@Placeholder" aria-label="@Placeholder"
+                 Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" ResetValueOnEmptyText="true" CoerceText="false" DebounceInterval="120"
+                 MaxItems="null" ShowProgressIndicator="false" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Sell" Class="tag-input">
+    <ItemTemplate Context="line">
+        @{
+            var word = TagSuggestions.LastWord(line);
+            var tag = Library.Tags.FirstOrDefault(t => t.Name == TagSuggestions.NameIn(word, Library));
+        }
+        <span class="tag-suggestion">
+            <span class="@(tag is null ? "" : TagColors.ClassOf(tag.Category, Library))">@word</span>
+            <span class="muted">@(tag is null ? NewLabel : tag.Files.ToString())</span>
+        </span>
+    </ItemTemplate>
+</MudAutocomplete>
+
+@code {
+    [Parameter, EditorRequired] public TagLibrary Library { get; set; } = default!;
+    [Parameter] public string? Value { get; set; }
+    /// <summary>
+    /// You pressed Enter or picked one; empty when the field was cleared. Answers whether to empty
+    /// the field, ready for the next one.
+    /// </summary>
+    [Parameter, EditorRequired] public Func<string, Task<bool>> OnEnter { get; set; } = default!;
+    [Parameter] public string Placeholder { get; set; } = "";
+    /// <summary>Said next to a word that isn't a tag yet.</summary>
+    [Parameter] public string NewLabel { get; set; } = "";
+
+    private MudAutocomplete<string>? _field;
+
+    private Task<IEnumerable<string>> Suggest(string? text, CancellationToken ct) => Task.FromResult<IEnumerable<string>>(TagSuggestions.For(text, Library));
+
+    private async Task PickAsync(string? line)
+    {
+        if (await OnEnter(line ?? "") && !string.IsNullOrEmpty(line)) await _field!.ClearAsync();
+    }
+}

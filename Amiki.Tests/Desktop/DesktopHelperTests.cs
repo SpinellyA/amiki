@@ -255,6 +255,45 @@ public sealed class DesktopHelperTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Files_get_tags_and_a_counter_and_are_found_by_them()
+    {
+        await ChooseVaultAsync();
+        Directory.CreateDirectory(Path.Combine(Vault, "Trip"));
+        await File.WriteAllTextAsync(Path.Combine(Vault, "Trip", "a.jpg"), "a");
+        await File.WriteAllTextAsync(Path.Combine(Vault, "b.jpg"), "b");
+
+        Assert.Equal(["genshin_impact"], (await PostAsync<FileMarks>("tags/file/add", new TagFileRequest("Trip/a.jpg", "genshin_impact"))).Tags);
+        Assert.Equal(1, (await PostAsync<FileMarks>("tags/file/count", new CountFileRequest("b.jpg"))).Count);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().PostAsJsonAsync("tags/file/add", new TagFileRequest("../settings/settings.json", "x"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().PostAsJsonAsync("tags/file/add", new TagFileRequest("b.jpg", "-x"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Client(code: "guess").GetAsync("tags")).StatusCode);
+
+        var found = Assert.Single((await Client().GetFromJsonAsync<List<FolderEntry>>("tags/search?query=genshin*"))!);
+        Assert.Equal(("Trip/a.jpg", "genshin_impact"), (found.Path, Assert.Single(found.Marks!.Tags)));
+        Assert.Equal(1, (await Client().GetFromJsonAsync<List<FolderEntry>>("files/Secret?path="))!.Single(e => !e.IsFolder).Marks!.Count);
+        // The tags file is Amy's own: not counted, not listed.
+        Assert.Equal(2, (await Client().GetFromJsonAsync<SecretFolderStatus>("folder"))!.Files);
+    }
+
+    [Fact]
+    public async Task A_file_with_the_name_of_one_that_left_starts_without_its_tags()
+    {
+        await ChooseVaultAsync();
+        await PostAsync<RecoveryKeyReply>("encryption", new PasswordRequest("correct horse"));
+        Download("a.txt", "first");
+        await PostAsync<MoveFilesResult>("downloads/move", new MoveFilesRequest(["a.txt"]));
+        await PostAsync<FileMarks>("tags/file/add", new TagFileRequest("a.txt", "old"));
+
+        await PostAsync<MoveFilesResult>("files/secret/take-out", new MoveFilesRequest(["a.txt"]));
+        await PostAsync<MoveFilesResult>("downloads/move", new MoveFilesRequest(["a.txt"]));
+
+        Assert.Empty((await Client().GetFromJsonAsync<FileMarks>("tags/file?path=a.txt"))!.Tags);
+        (await Client().PostAsync("encryption/lock", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().GetAsync("tags")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().GetAsync("tags/search?query=old")).StatusCode);
+    }
+
+    [Fact]
     public async Task An_update_runs_once_and_says_when_it_didnt_work()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await Client(code: "guess").PostAsync("update", null)).StatusCode);

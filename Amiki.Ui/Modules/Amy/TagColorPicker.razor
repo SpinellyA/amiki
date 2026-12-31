@@ -1,0 +1,14 @@
+@* A row of colors to pick one from. Not MudBlazor's color picker: these few stay readable in light and dark. *@
+
+<span class="tag-colors" role="radiogroup" aria-label="Color">
+    @foreach (var color in Enum.GetValues<TagColor>())
+    {
+        <button type="button" class="tag-color @TagColors.Class(color)" role="radio" aria-checked="@(color == Value ? "true" : "false")"
+                aria-label="@color" title="@color" @onclick="() => ValueChanged.InvokeAsync(color)"></button>
+    }
+</span>
+
+@code {
+    [Parameter] public TagColor Value { get; set; }
+    [Parameter] public EventCallback<TagColor> ValueChanged { get; set; }
+}
