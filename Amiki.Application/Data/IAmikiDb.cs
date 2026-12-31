@@ -3,6 +3,7 @@ using Amiki.Domain.Assistant;
 using Amiki.Domain.Clock;
 using Amiki.Domain.Diary;
 using Amiki.Domain.Finance;
+using Amiki.Domain.Grades;
 using Amiki.Domain.Ideas;
 using Amiki.Domain.Inbox;
 using Amiki.Domain.People;
@@ -42,6 +43,8 @@ public interface IAmikiDb
     DbSet<WishlistFund> WishlistFunds { get; }
     DbSet<Budget> Budgets { get; }
     DbSet<TimeBlock> TimeBlocks { get; }
+    DbSet<Subject> Subjects { get; }
+    DbSet<GradeGoal> GradeGoals { get; }
 
     DbSet<T> Set<T>() where T : class;
 

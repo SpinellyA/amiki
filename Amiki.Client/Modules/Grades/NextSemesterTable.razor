@@ -1,0 +1,24 @@
+@* What each way the next semester could go would mean for the ones after it. *@
+
+<MudPaper Outlined="true" Class="widget grade-section">
+    <div class="widget-head"><span>How next semester changes it</span></div>
+    <div class="grade-body">
+        <table class="grade-table">
+            <thead><tr><th>If next semester (@GradeFormat.Units(Outlook.NextUnits)) averages</th><th>the ones after need</th></tr></thead>
+            <tbody>
+                @foreach (var row in Outlook.NextSemesterCases(Target))
+                {
+                    <tr>
+                        <td>@GradeFormat.Grade(row.Average)</td>
+                        <td class="@(row.After.Reach == Reach.Gone ? "out" : "")">@GradeFormat.Short(row.After)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public GradeOutlook Outlook { get; set; } = default!;
+    [Parameter, EditorRequired] public Honors Target { get; set; }
+}

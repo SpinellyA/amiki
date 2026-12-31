@@ -1,0 +1,41 @@
+@* The fields of one subject, for adding a new one on the page and for editing one in a dialog. *@
+
+<div class="subject-form @(Narrow ? "narrow" : "")">
+    <SemesterSelect @bind-Value="Subject.Semester" From="@(new Semester(Today.Year - 6, Term.First))" To="Today.FullSemestersLater(6)" />
+    <MudTextField @ref="_name" T="string" Value="Subject.Name" ValueChanged="SetName" Label="Subject" Placeholder="Math 21" Immediate="true" MaxLength="Subject.MaxName"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="KeyAsync" />
+    <MudNumericField @bind-Value="Subject.Units" Label="Units" Min="0.5m" Max="Subject.MaxUnits" Step="1m" HideSpinButtons="true" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="KeyAsync" />
+    <MudSelect @bind-Value="Subject.Grade" Label="Grade" Placeholder="None yet" Clearable="true" ToStringFunc="@(g => g is { } grade ? GradeFormat.Grade(grade) : "")" Variant="Variant.Outlined" Margin="Margin.Dense">
+        @foreach (var grade in GradeScale.All)
+        {
+            <MudSelectItem T="decimal?" Value="grade">@GradeFormat.Grade(grade)</MudSelectItem>
+        }
+    </MudSelect>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Subject Subject { get; set; } = default!;
+    /// <summary>Two fields beside each other instead of four.</summary>
+    [Parameter] public bool Narrow { get; set; }
+    /// <summary>Something was typed that others show too.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public EventCallback OnEnter { get; set; }
+
+    private static Semester Today => Semester.On(DateTime.Today);
+
+    private MudTextField<string>? _name;
+
+    public ValueTask FocusAsync() => _name!.FocusAsync();
+
+    // PE and NSTP usually aren't in the average, so typing one of those turns it off by itself.
+    private Task SetName(string? name)
+    {
+        var before = Subject.UsuallyCounts(Subject.Name);
+        Subject.Name = name ?? "";
+        var now = Subject.UsuallyCounts(Subject.Name);
+        if (now != before) Subject.Counts = now;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task KeyAsync(KeyboardEventArgs key) => key.Key == "Enter" ? OnEnter.InvokeAsync() : Task.CompletedTask;
+}

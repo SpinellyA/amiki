@@ -1,0 +1,45 @@
+@page "/grades"
+@implements IDisposable
+@inject GradesStore Store
+@inject GradesActions Actions
+
+<PageTitle>Grades · Amiki</PageTitle>
+
+<div class="page-head">
+    <div>
+        <MudText Typo="Typo.h4" HtmlTag="h1">Grades</MudText>
+        <MudText Typo="Typo.body2" Class="muted">Where your average is, and what the rest has to be.</MudText>
+    </div>
+    @if (Store.Goal is not null)
+    {
+        <div class="head-actions">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Flag" OnClick="Actions.SetGoalAsync">Change goal</MudButton>
+        </div>
+    }
+</div>
+
+@{ var outlook = Store.Outlook; }
+<GradeOutlookCards Outlook="outlook" />
+@if (outlook.Goal is { } goal && outlook.Units > 0 && outlook.UnitsLeft > 0)
+{
+    <div class="grade-cards">
+        @if (outlook.NextSemesterCases(goal.Target).Count > 0)
+        {
+            <NextSemesterTable Outlook="outlook" Target="goal.Target" />
+        }
+        <HonorsTable Outlook="outlook" />
+    </div>
+}
+<AddSubject />
+@foreach (var semester in Store.All.GroupBy(s => s.Semester).OrderByDescending(g => g.Key.Code))
+{
+    <SemesterCard @key="semester.Key" Semester="semester.Key" Subjects="[.. semester.OrderBy(s => s.CreatedAt)]" InEarlier="Store.Goal?.Covers(semester.Key) == true" />
+}
+
+@code {
+    protected override void OnInitialized() => Store.Changed += OnChanged;
+
+    public void Dispose() => Store.Changed -= OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+}

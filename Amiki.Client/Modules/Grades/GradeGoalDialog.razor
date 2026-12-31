@@ -1,0 +1,74 @@
+@* The honor, how big the course is and when it ends, and optionally one average for all older semesters. *@
+
+<MudDialog>
+    <DialogContent>
+        <MudSelect @bind-Value="Goal.Target" Label="Goal" ToStringFunc="Say" Variant="Variant.Outlined" Class="mb-3">
+            @foreach (var honors in Enum.GetValues<Honors>())
+            {
+                <MudSelectItem Value="honors">@Say(honors)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudNumericField T="decimal?" Value="@(Goal.TotalUnits == 0 ? null : Goal.TotalUnits)" ValueChanged="v => Goal.TotalUnits = v ?? 0" Label="Units in your whole course" Immediate="true"
+                         HelperText="From your curriculum, without the subjects that don't count (usually PE and NSTP)." HideSpinButtons="true" Variant="Variant.Outlined" Class="mb-3" />
+        <SemesterSelect @bind-Value="Goal.LastSemester" Label="Your last semester" From="Latest" To="Latest.FullSemestersLater(10)" HelperText="@LeftLine" />
+
+        <MudSwitch T="bool" Value="_earlier" ValueChanged="SetEarlier" Color="Color.Primary" Class="mt-4" Label="Start from an average I already have" />
+        @if (_earlier)
+        {
+            <MudText Typo="Typo.body2" Class="muted mb-3">So you don't have to type every old subject.</MudText>
+            <div class="subject-form narrow">
+                <MudNumericField @bind-Value="Goal.EarlierAverage" Label="Average" Placeholder="1.5123" Format="0.####" Step="0.01m" HideSpinButtons="true" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudNumericField @bind-Value="Goal.EarlierUnits" Label="Units in it" HideSpinButtons="true" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </div>
+            <div class="mt-3">
+                <SemesterSelect Value="Goal.EarlierThrough ?? Latest" ValueChanged="s => Goal.EarlierThrough = s" Label="It includes everything up to" From="@(new Semester(Latest.Year - 6, Term.First))" To="Latest"
+                                HelperText="Subjects you add from this semester or before aren't counted again." />
+            </div>
+        }
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">@_problem</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Save">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    [Parameter, EditorRequired] public GradeGoal Goal { get; set; } = default!;
+    /// <summary>The latest semester with grades, or the current one.</summary>
+    [Parameter, EditorRequired] public Semester Latest { get; set; }
+    [Parameter] public IReadOnlyList<Subject> Subjects { get; set; } = [];
+
+    private bool _earlier;
+    private string? _problem;
+
+    protected override void OnInitialized() => _earlier = Goal.HasEarlier;
+
+    private string LeftLine
+    {
+        get
+        {
+            var outlook = new GradeOutlook(Subjects, Goal, DateTime.Today);
+            return outlook.UnitsLeft == 0 || outlook.SemestersLeft == 0 ? $"{GradeFormat.Semesters(outlook.SemestersLeft)} left."
+                : $"{GradeFormat.Semesters(outlook.SemestersLeft)} and {GradeFormat.Units(outlook.UnitsLeft)} left, about {Math.Round(outlook.UnitsLeft / outlook.SemestersLeft):0} each.";
+        }
+    }
+
+    private static string Say(Honors honors) => $"{honors.Name()} ({GradeFormat.Grade(honors.Cutoff())})";
+
+    private void SetEarlier(bool on)
+    {
+        _earlier = on;
+        (Goal.EarlierAverage, Goal.EarlierUnits, Goal.EarlierThrough) = (null, null, on ? Latest : null);
+    }
+
+    private void Save()
+    {
+        _problem = Goal.Validate();
+        if (_problem is null) Dialog.Close(DialogResult.Ok(Goal));
+    }
+}

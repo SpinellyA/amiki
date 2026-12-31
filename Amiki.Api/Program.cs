@@ -59,6 +59,7 @@ app.MapHealth();
 var api = app.MapGroup("/api");
 if (auth.Enabled) api.RequireAuthorization(GoogleSignIn.Policy);
 api.MapPlanning();
+api.MapGrades();
 api.MapFinance();
 api.MapReflection();
 api.MapAssistant();

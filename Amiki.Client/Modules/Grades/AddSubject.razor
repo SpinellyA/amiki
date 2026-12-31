@@ -1,0 +1,47 @@
+@* Type in grades one after another; the semester stays for the next one. *@
+@inject GradesStore Store
+
+<MudPaper Outlined="true" Class="widget grade-section">
+    <div class="widget-head"><span>Add a grade</span></div>
+    <div class="grade-body">
+        <SubjectForm @ref="_form" @key="_draft.Id" Subject="_draft" OnChanged="StateHasChanged" OnEnter="AddAsync" />
+        <div class="subject-foot">
+            <MudCheckBox @bind-Value="_draft.Counts" Label="Counts toward honors" Color="Color.Primary" Dense="true" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AddAsync">Add</MudButton>
+        </div>
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@_problem</MudAlert>
+        }
+    </div>
+</MudPaper>
+
+@code {
+    private Subject _draft = new() { Semester = Semester.On(DateTime.Today) };
+    private SubjectForm? _form;
+    private string? _problem;
+    private bool _focus;
+
+    private void Add()
+    {
+        _draft.Name = _draft.Name.Trim();
+        _problem = _draft.Validate();
+        if (_problem is not null) return;
+        Store.Save(_draft);
+        _draft = new() { Semester = _draft.Semester, Units = _draft.Units };
+        _focus = true;
+    }
+
+    private Task AddAsync()
+    {
+        Add();
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus) return;
+        _focus = false;
+        await _form!.FocusAsync();
+    }
+}

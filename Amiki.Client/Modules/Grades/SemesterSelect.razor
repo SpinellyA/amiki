@@ -1,0 +1,28 @@
+@* Pick a semester out of a stretch of them. *@
+
+<MudSelect T="Semester" Value="Value" ValueChanged="ValueChanged" ToStringFunc="s => s.Name" Label="@Label" HelperText="@HelperText" Variant="Variant.Outlined" Margin="Margin.Dense">
+    @foreach (var semester in Choices)
+    {
+        <MudSelectItem Value="semester">@semester.Name</MudSelectItem>
+    }
+</MudSelect>
+
+@code {
+    [Parameter] public Semester Value { get; set; }
+    [Parameter] public EventCallback<Semester> ValueChanged { get; set; }
+    [Parameter] public string Label { get; set; } = "Semester";
+    [Parameter] public string? HelperText { get; set; }
+    [Parameter, EditorRequired] public Semester From { get; set; }
+    [Parameter, EditorRequired] public Semester To { get; set; }
+
+    // The chosen one is always listed, even outside the usual stretch.
+    private IEnumerable<Semester> Choices
+    {
+        get
+        {
+            var all = new HashSet<Semester> { Value };
+            for (var at = From; at.CompareTo(To) <= 0; at = at.Next) all.Add(at);
+            return all.OrderBy(s => s.Code);
+        }
+    }
+}

@@ -1,0 +1,30 @@
+@* One semester: its average and its subjects. *@
+@inject GradesActions Actions
+
+<MudPaper Outlined="true" Class="widget grade-section">
+    <div class="widget-head">
+        <span>@Semester.Name</span>
+        <MudSpacer />
+        <span class="muted">@Summary</span>
+    </div>
+    @foreach (var subject in Subjects)
+    {
+        <div class="subject-row" @key="subject.Id">
+            <span class="subject-name">@subject.Name @if (!subject.Counts) { <span class="muted subject-units">&nbsp;· not counted</span> }</span>
+            <span class="muted subject-units">@GradeFormat.Units(subject.Units)</span>
+            <span class="subject-grade @(subject.Grade is null ? "muted" : "")">@(subject.Grade is { } grade ? GradeFormat.Grade(grade) : "–")</span>
+            <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-label="@($"Edit {subject.Name}")" OnClick="() => Actions.EditAsync(subject)" />
+            <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@($"Remove {subject.Name}")" OnClick="() => Actions.DeleteWithUndo(subject)" />
+        </div>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public Semester Semester { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<Subject> Subjects { get; set; } = [];
+    /// <summary>Its grades are already inside the average you started from.</summary>
+    [Parameter] public bool InEarlier { get; set; }
+
+    private string Summary => InEarlier ? "Already in your starting average"
+        : new GradeOutlook(Subjects, null, DateTime.Today).Average is { } average ? $"Average {GradeFormat.Average(average)}" : "No grades yet";
+}

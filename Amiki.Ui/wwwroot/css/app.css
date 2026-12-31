@@ -3044,3 +3044,34 @@ html, body {
 .tag-colors { display: inline-flex; gap: 0.3rem; }
 .tag-color { width: 1.4rem; height: 1.4rem; padding: 2px; border: 2px solid transparent; border-radius: 50%; background: var(--tag) content-box; cursor: pointer; }
 .tag-color[aria-checked="true"] { border-color: var(--mud-palette-text-primary); }
+
+/* ---------- Grades ---------- */
+
+.grade-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.grade-card { display: flex; flex-direction: column; gap: 0.2rem; padding: 1rem; }
+.grade-value { font-size: 1.75rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.grade-value.main { font-size: 2.5rem; color: var(--mud-palette-primary); }
+.grade-value.out { color: var(--mud-palette-error); }
+.grade-note { font-size: 0.85rem; }
+.grade-section { height: auto; margin-bottom: 1rem; }
+.grade-body { padding: 0.75rem 1rem 0.5rem; }
+
+.grade-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.grade-table th { padding: 0.3rem 0; font-size: 0.75rem; font-weight: 500; text-align: left; color: var(--mud-palette-text-secondary); }
+.grade-table td { padding: 0.45rem 0; border-top: 1px solid var(--mud-palette-lines-default); }
+.grade-table .out { color: var(--mud-palette-error); }
+
+.subject-form { display: grid; grid-template-columns: 12.5rem minmax(8rem, 1fr) 5.5rem 8.5rem; align-items: start; gap: 0.5rem; }
+.subject-form.narrow { grid-template-columns: 3fr 2fr; }
+.subject-form .mud-input-control { margin-top: 0; }
+.subject-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; }
+
+.subject-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.3rem 0.5rem 0.3rem 1rem; border-top: 1px solid var(--mud-palette-lines-default); font-size: 0.925rem; }
+.subject-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.subject-units { font-size: 0.85rem; white-space: nowrap; }
+.subject-grade { min-width: 2.5rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.grade-section .widget-head { padding-bottom: 0.5rem; }
+
+@media (max-width: 799px) {
+    .subject-form { grid-template-columns: 3fr 2fr; }
+}

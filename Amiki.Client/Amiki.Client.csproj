@@ -33,6 +33,7 @@
     <Using Include="Amiki.Domain.Clock" />
     <Using Include="Amiki.Domain.Diary" />
     <Using Include="Amiki.Domain.Finance" />
+    <Using Include="Amiki.Domain.Grades" />
     <Using Include="Amiki.Domain.Ideas" />
     <Using Include="Amiki.Domain.Inbox" />
     <Using Include="Amiki.Domain.People" />

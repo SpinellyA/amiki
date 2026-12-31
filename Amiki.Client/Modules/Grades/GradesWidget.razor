@@ -1,0 +1,41 @@
+@* Dashboard: your average and what the rest needs. *@
+@implements IDisposable
+@inject GradesStore Store
+
+<MudPaper Outlined="true" Class="widget">
+    <div class="widget-head">
+        <MudIcon Icon="@Icons.Material.Outlined.School" Size="Size.Small" />
+        <span>Grades</span>
+        <MudSpacer />
+        <MudLink Href="grades" Typo="Typo.body2">All →</MudLink>
+    </div>
+    @{ var outlook = Store.Outlook; }
+    @if (outlook.Average is { } average)
+    {
+        <div class="stat-row">
+            <div class="stat">
+                <span class="stat-value">@GradeFormat.Average(average)</span>
+                <span class="stat-label">your average</span>
+            </div>
+            @if (outlook.Goal is { } goal && outlook.NeedFor(goal.Target) is { } need)
+            {
+                <div class="stat">
+                    <span class="stat-value @(need.Reach == Reach.Gone ? "danger" : "")">@(need.Reach == Reach.Open ? GradeFormat.Need(need.Average) : GradeFormat.Short(need))</span>
+                    <span class="stat-label">needed from here for @goal.Target.Name().ToLowerInvariant()</span>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="grade-body muted">Add your grades to see your average.</div>
+    }
+</MudPaper>
+
+@code {
+    protected override void OnInitialized() => Store.Changed += OnChanged;
+
+    public void Dispose() => Store.Changed -= OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+}

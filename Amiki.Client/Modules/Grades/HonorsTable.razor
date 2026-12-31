@@ -1,0 +1,24 @@
+@* The same question for every honor, to see what else is in reach. *@
+
+<MudPaper Outlined="true" Class="widget grade-section">
+    <div class="widget-head"><span>Every honor</span></div>
+    <div class="grade-body">
+        <table class="grade-table">
+            <thead><tr><th>Honor</th><th>Everything left needs</th></tr></thead>
+            <tbody>
+                @foreach (var honors in Enum.GetValues<Honors>())
+                {
+                    <tr>
+                        <td>@honors.Name() <span class="muted">@GradeFormat.Grade(honors.Cutoff())</span></td>
+                        <td class="@(Outlook.ReachOf(honors) == Reach.Gone ? "out" : "")">@GradeFormat.Short(Outlook.NeedFor(honors)!)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</MudPaper>
+
+@code {
+    /// <summary>With units left; otherwise there's nothing to need.</summary>
+    [Parameter, EditorRequired] public GradeOutlook Outlook { get; set; } = default!;
+}

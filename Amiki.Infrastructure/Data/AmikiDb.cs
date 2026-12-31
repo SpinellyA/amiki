@@ -7,6 +7,7 @@ using Amiki.Domain.Assistant;
 using Amiki.Domain.Clock;
 using Amiki.Domain.Diary;
 using Amiki.Domain.Finance;
+using Amiki.Domain.Grades;
 using Amiki.Domain.Ideas;
 using Amiki.Domain.Inbox;
 using Amiki.Domain.Review;
@@ -56,6 +57,8 @@ public sealed class AmikiDb(DbContextOptions<AmikiDb> options, ICurrentUser user
     public DbSet<WishlistFund> WishlistFunds => Set<WishlistFund>();
     public DbSet<Budget> Budgets => Set<Budget>();
     public DbSet<TimeBlock> TimeBlocks => Set<TimeBlock>();
+    public DbSet<Subject> Subjects => Set<Subject>();
+    public DbSet<GradeGoal> GradeGoals => Set<GradeGoal>();
 
     private static readonly JsonSerializerOptions Json = AmikiJson.Create();
 
@@ -66,6 +69,7 @@ public sealed class AmikiDb(DbContextOptions<AmikiDb> options, ICurrentUser user
         builder.Properties<DateTime>().HaveColumnType("timestamp without time zone");
         builder.Properties<DateTime?>().HaveColumnType("timestamp without time zone");
         builder.Properties<decimal>().HavePrecision(14, 2);
+        builder.Properties<Semester>().HaveConversion<SemesterConverter>();
     }
 
     protected override void OnModelCreating(ModelBuilder model)
@@ -92,6 +96,8 @@ public sealed class AmikiDb(DbContextOptions<AmikiDb> options, ICurrentUser user
         PerPerson<WishlistFund>(model);
         PerPerson<Budget>(model);
         PerPerson<TimeBlock>(model);
+        PerPerson<Subject>(model);
+        PerPerson<GradeGoal>(model);
 
         model.Entity<InboxItem>().ToTable("inbox_items");
 
@@ -120,6 +126,19 @@ public sealed class AmikiDb(DbContextOptions<AmikiDb> options, ICurrentUser user
             block.ToTable("time_blocks");
             block.Property(b => b.Label).HasMaxLength(TimeBlock.MaxLabel);
             block.HasIndex(UserIdColumn, nameof(TimeBlock.Day));
+        });
+
+        model.Entity<Subject>(subject =>
+        {
+            subject.ToTable("subjects");
+            subject.Property(s => s.Name).HasMaxLength(Subject.MaxName);
+        });
+
+        model.Entity<GradeGoal>(goal =>
+        {
+            goal.ToTable("grade_goals");
+            goal.Property(g => g.Target).HasConversion<string>().HasMaxLength(16);
+            goal.Property(g => g.EarlierAverage).HasPrecision(6, 4); // honors are decided on more than two decimals
         });
 
         model.Entity<Budget>(budget =>

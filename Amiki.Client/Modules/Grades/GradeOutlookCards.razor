@@ -1,0 +1,46 @@
+@* The answer: your average, what the rest has to be, and how much is left. *@
+@inject GradesActions Actions
+
+<div class="grade-cards">
+    <MudPaper Outlined="true" Class="grade-card">
+        <span class="stat-label">Your average</span>
+        <span class="grade-value">@(Outlook.Average is { } average ? GradeFormat.Average(average) : "None yet")</span>
+        <span class="muted grade-note">@GradeFormat.Units(Outlook.Units) so far</span>
+    </MudPaper>
+    @if (Outlook.Goal is { } goal)
+    {
+        <MudPaper Outlined="true" Class="grade-card">
+            <span class="stat-label">You need, for @goal.Target.Name().ToLowerInvariant() (@GradeFormat.Grade(goal.Target.Cutoff()))</span>
+            <span class="grade-value main @(Outlook.ReachOf(goal.Target) == Reach.Gone ? "out" : "")">@Answer(goal.Target)</span>
+            <span class="muted grade-note">@Explain(goal.Target)</span>
+        </MudPaper>
+        <MudPaper Outlined="true" Class="grade-card">
+            <span class="stat-label">Left to go</span>
+            <span class="grade-value">@GradeFormat.Units(Outlook.UnitsLeft)</span>
+            <span class="muted grade-note">@(Outlook.SemestersLeft == 0 ? "No semesters left before your last one." : $"{GradeFormat.Semesters(Outlook.SemestersLeft)}, until {goal.LastSemester.Name}")</span>
+        </MudPaper>
+    }
+    else
+    {
+        <MudPaper Outlined="true" Class="grade-card">
+            <span class="stat-label">Your goal</span>
+            <span class="grade-note">Say how many units your course has, and see what the rest of your grades need to be.</span>
+            <div><MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Class="mt-2" OnClick="Actions.SetGoalAsync">Set a goal</MudButton></div>
+        </MudPaper>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GradeOutlook Outlook { get; set; } = default!;
+
+    private string Answer(Honors target) => Outlook.NeedFor(target) is { } need ? GradeFormat.Short(need)
+        : Outlook.ReachOf(target) == Reach.Safe ? "Made it" : "Missed";
+
+    private string Explain(Honors target) => (Outlook.NeedFor(target), Outlook.ReachOf(target)) switch
+    {
+        (null, _) => "There are no units left.",
+        (_, Reach.Gone) => $"Even with all 1.00s you'd end at {GradeFormat.Average(Outlook.BestPossible)}.",
+        (_, Reach.Safe) => "Passing everything that's left is enough.",
+        ({ } need, _) => "On average, in everything that's left. " + GradeFormat.Mix(need.Mix()!, need.Units),
+    };
+}
