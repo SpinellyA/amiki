@@ -14,7 +14,7 @@ namespace Amiki.Modules.Assistant;
 /// </summary>
 public sealed class ProposalRunner(
     ChatSession chat, TaskStore tasks, TaskActions taskActions, FinanceStore money, FinanceActions moneyActions,
-    IdeaStore ideas, InboxStore inbox, AssistantSettingsStore settings, WishlistStore wishlist, WishlistActions wishlistActions, ISnackbar snackbar)
+    IdeaStore ideas, InboxStore inbox, AssistantSettingsStore settings, WishlistStore wishlist, WishlistActions wishlistActions, ChangeTargets targets, ISnackbar snackbar)
 {
     /// <summary>Does it as suggested.</summary>
     public void Do(AssistantProposal p)
@@ -28,6 +28,9 @@ public sealed class ProposalRunner(
             ProposalKind.AddInboxNote => AddInboxNote(p),
             ProposalKind.Remember => Remember(p),
             ProposalKind.AddWish => AddWish(p),
+            ProposalKind.Change => Change(p),
+            ProposalKind.PutTowardWish => OrSay(wishlistActions.PutToward(p.WishId!.Value, p.Amount ?? 0)),
+            ProposalKind.MoveWish => OrSay(wishlistActions.MoveTo(p.WishId!.Value, p.WishStatus!.Value)),
             _ => null,
         };
         if (undo is null) return;
@@ -60,6 +63,28 @@ public sealed class ProposalRunner(
     }
 
     public void Skip(AssistantProposal p) => chat.SetStatus(p.Id, ProposalStatus.Skipped);
+
+    // All of a card's changes or none: each is checked before the first is made.
+    private Action? Change(AssistantProposal p)
+    {
+        var changes = p.Changes ?? [];
+        if (changes.Select(c => targets.For(c.Kind).Problem(c)).FirstOrDefault(problem => problem is not null) is { } problem)
+        {
+            snackbar.Add($"{problem} Nothing was changed.", Severity.Warning);
+            return null;
+        }
+        var undos = changes.Select(c => targets.For(c.Kind).Apply(c)).ToList();
+        return () =>
+        {
+            foreach (var undo in Enumerable.Reverse(undos)) undo();
+        };
+    }
+
+    private Action? OrSay(Action? undo)
+    {
+        if (undo is null) snackbar.Add("That can't be done any more: the item or the wishlist money has changed.", Severity.Warning);
+        return undo;
+    }
 
     private Action AddTask(AssistantProposal p)
     {

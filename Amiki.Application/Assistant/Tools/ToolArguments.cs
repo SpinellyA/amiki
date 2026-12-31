@@ -47,6 +47,24 @@ public sealed class ToolArguments(JsonObject args)
         _ => null,
     };
 
+    /// <summary>A time of day as minutes after midnight, from "14:30". "24:00" is the end of the day.</summary>
+    public int? Minute(string key)
+    {
+        if (Text(key) is not { } text) return null;
+        var parts = text.Split(':');
+        return parts.Length == 2 && int.TryParse(parts[0], out var hour) && int.TryParse(parts[1], out var minute)
+               && hour is >= 0 and <= 24 && minute is >= 0 and < 60 && hour * 60 + minute <= 24 * 60
+            ? hour * 60 + minute
+            : throw new ToolException($"'{key}' must be a 24-hour time like 14:30.");
+    }
+
+    /// <summary>A list of objects, each read the same safe way.</summary>
+    public IReadOnlyList<ToolArguments> Items(string key) =>
+        args[key] is JsonArray array ? [.. array.OfType<JsonObject>().Select(item => new ToolArguments(item))] : [];
+
+    /// <summary>Whether it was given at all, for a flag where leaving it out isn't the same as no.</summary>
+    public bool Has(string key) => args[key] is not null;
+
     public IReadOnlyList<string> TextList(string key) =>
         args[key] is JsonArray array
             ? array.Select(t => t is JsonValue v && v.TryGetValue<string>(out var s) ? s : null).OfType<string>().ToList()

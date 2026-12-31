@@ -44,6 +44,9 @@ namespace Amiki.Infrastructure.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<bool>("SeeGrades")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("SeeIdeas")
                         .HasColumnType("boolean");
 

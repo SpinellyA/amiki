@@ -33,6 +33,10 @@ public sealed class ListWishlistTool(IAmikiDb db, MoneyBook money) : ILookupTool
                 ["price"] = w.Price,
                 ["status"] = w.Status.ToString().ToLowerInvariant(),
                 ["wishlist_money_covers_it"] = afford.CanAfford,
+                ["put_toward_it"] = w.Saved,
+                ["still_to_save"] = w.Remaining,
+                ["wanted_by"] = ToolResult.Day(w.TargetDate),
+                ["previous_price"] = w.PreviousPrice,
                 ["short_by"] = afford.CanAfford ? null : afford.Short,
                 ["note"] = w.Note.Length > 0 ? w.Note : null,
             };

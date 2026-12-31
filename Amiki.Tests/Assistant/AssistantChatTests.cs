@@ -56,12 +56,12 @@ public class AssistantChatTests
 
         var all = tools.For(new AssistantSettings()).Select(t => t.AreaName).Distinct().ToList();
         var noMoney = tools.For(new AssistantSettings { SeeMoney = false }).Select(t => t.AreaName).ToList();
-        var nothing = tools.For(new AssistantSettings { SeeTasks = false, SeeIdeas = false, SeeMoney = false, SeeInbox = false, SeeWeeklyNotes = false });
+        var nothing = tools.For(new AssistantSettings { SeeTasks = false, SeeIdeas = false, SeeMoney = false, SeeInbox = false, SeeWeeklyNotes = false, SeeGrades = false });
 
-        Assert.Equal(["tasks", "ideas", "money", "inbox", "weekly notes"], all);
+        Assert.Equal(["tasks", "ideas", "money", "inbox", "weekly notes", "grades"], all);
         Assert.DoesNotContain("money", noMoney);
         Assert.Empty(nothing);
-        Assert.DoesNotContain(tools.For(new AssistantSettings()), t => t.Name.Contains("diary"));
+        Assert.DoesNotContain([.. tools.For(new AssistantSettings()), .. Toolbox.Proposals().For(new AssistantSettings())], t => t.Name.Contains("diary"));
     }
 
     [Fact]
@@ -221,6 +221,19 @@ public class AssistantChatTests
 
         Assert.Equal("You have ₱5,089 in Cash.", reply.Text);
         Assert.Equal(3, busy.Calls);
+    }
+
+    [Fact]
+    public async Task When_the_chat_model_stays_busy_the_light_model_answers()
+    {
+        GeminiModel.RetryDelays = [TimeSpan.Zero, TimeSpan.Zero];
+        var busy = new BusyThenOk(failures: 3); // the first try and both retries
+
+        var reply = await new GeminiModel(new HttpClient(busy), Options.Create(new GeminiOptions { ApiKey = "k", Model = "big", LightModel = "small" }), new UserContext())
+            .ChatAsync("rules", [], "hi", [], (_, _) => throw new ToolException("none"), "low", CancellationToken.None);
+
+        Assert.Equal("You have ₱5,089 in Cash.", reply.Text);
+        Assert.StartsWith("answered by small: Gemini is very busy", reply.Note);
     }
 
     private sealed class BusyThenOk(int failures) : HttpMessageHandler

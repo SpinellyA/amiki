@@ -58,30 +58,47 @@ public sealed class WishlistActions(WishlistStore store, FinanceStore finance, F
         var dialog = await dialogs.ShowAsync<PutTowardDialog>(current.Name, parameters, Options);
         if (await dialog.Result is not { Canceled: false, Data: decimal amount } || amount == 0) return;
 
-        var before = (store.Fund, current);
-        var change = store.Fund.PutToward(current, amount, DateTime.Now);
-        store.Apply(change);
-        var moved = change.Item.Saved - current.Saved;
+        if (PutToward(current.Id, amount) is not { } undo) return;
+        var saved = store.Get(current.Id)!.Saved;
+        var moved = saved - current.Saved;
         WithUndo(moved >= 0
-                ? $"Put {Money.Format(moved)} toward “{current.Name}” · {Money.Format(change.Item.Saved)} of {Money.Format(current.Price)}"
+                ? $"Put {Money.Format(moved)} toward “{current.Name}” · {Money.Format(saved)} of {Money.Format(current.Price)}"
                 : $"Took {Money.Format(-moved)} back from “{current.Name}”",
-            () => store.Apply(new(before.Fund, before.current)));
+            undo);
+    }
+
+    /// <summary>Puts wishlist money toward an open item (or takes it back) without asking. Returns how to undo it, or null if nothing moved.</summary>
+    public Action? PutToward(Guid itemId, decimal amount)
+    {
+        if (store.Get(itemId) is not { IsOpen: true } current) return null;
+        var before = new WishlistChange(store.Fund, current);
+        var change = store.Fund.PutToward(current, amount, DateTime.Now);
+        if (change.Item.Saved == current.Saved) return null;
+        store.Apply(change);
+        return () => store.Apply(before);
     }
 
     /// <summary>Moves an item to another status. Skipping it gives its money back to wishlist money.</summary>
     public void SetStatus(WishItem item, WishStatus status)
     {
-        if (store.Get(item.Id) is not { } current || current.Status == status) return;
-        var beforeFund = store.Fund;
+        if (store.Get(item.Id) is not { } current || MoveTo(item.Id, status) is not { } undo) return;
+        WithUndo($"“{current.Name}” moved to {WishStatusLook.Name(status)}"
+                 + (current.Saved > 0 && status == WishStatus.Skipped ? $" · {Money.Format(current.Saved)} back in wishlist money" : ""),
+            undo);
+    }
+
+    /// <summary>The same without saying so. Returns how to undo it, or null if there was nothing to move.</summary>
+    public Action? MoveTo(Guid itemId, WishStatus status)
+    {
+        if (store.Get(itemId) is not { } current || current.Status == status) return null;
+        var before = new WishlistChange(store.Fund, current);
         var change = status == WishStatus.Skipped
             ? store.Fund.Release(current, DateTime.Now)
             : new WishlistChange(store.Fund, current);
         var moved = change.Item.WithStatus(status, DateTime.Now);
         if (status == WishStatus.Saving) moved.Rank = NextRank();
         store.Apply(change with { Item = moved });
-        WithUndo($"“{current.Name}” moved to {WishStatusLook.Name(status)}"
-                 + (current.Saved > 0 && status == WishStatus.Skipped ? $" · {Money.Format(current.Saved)} back in wishlist money" : ""),
-            () => store.Apply(new(beforeFund, current)));
+        return () => store.Apply(before);
     }
 
     /// <summary>Moves a saving-for item up or down your order.</summary>

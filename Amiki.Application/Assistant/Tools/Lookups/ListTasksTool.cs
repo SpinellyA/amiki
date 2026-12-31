@@ -8,6 +8,7 @@ namespace Amiki.Application.Assistant.Tools.Lookups;
 public sealed class ListTasksTool(IAmikiDb db) : ILookupTool
 {
     private const int RecentDays = 14;
+    private const int MaxNotes = 300;
 
     public ToolDefinition Definition { get; } = ToolDefinition.Create("list_tasks",
         "Lists the user's tasks. Use for questions about to-dos, deadlines, what's due, overdue or recently finished.",
@@ -40,6 +41,7 @@ public sealed class ListTasksTool(IAmikiDb db) : ILookupTool
             ["title"] = t.Title,
             ["due"] = ToolResult.Day(t.Due),
             ["project"] = t.Project,
+            ["notes"] = t.Notes?.Length > MaxNotes ? t.Notes[..MaxNotes] + "…" : t.Notes,
             ["priority"] = t.Priority.ToString().ToLowerInvariant(),
             ["done"] = ToolResult.Day(t.CompletedAt),
             ["from_an_idea"] = t.IdeaId is not null,

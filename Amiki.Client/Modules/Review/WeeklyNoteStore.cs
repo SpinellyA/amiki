@@ -13,6 +13,8 @@ public sealed class WeeklyNoteStore(Api api, SyncQueue sync) : IRemoteStore
 
     public IEnumerable<(string Path, object Data)> Snapshot() => [(Path, _items)];
 
+    public IReadOnlyList<WeeklyNote> All => _items;
+
     /// <summary>Weeks you wrote something for, newest first.</summary>
     public IEnumerable<WeeklyNote> Written => _items.Where(n => !n.IsEmpty).OrderByDescending(n => n.WeekStart);
 
@@ -33,6 +35,13 @@ public sealed class WeeklyNoteStore(Api api, SyncQueue sync) : IRemoteStore
         if (i >= 0) _items[i] = note;
         else _items.Add(note);
         sync.Put(Path, note.Id, note);
+        Changed?.Invoke();
+    }
+
+    public void Remove(WeeklyNote note)
+    {
+        if (_items.RemoveAll(n => n.Id == note.Id) == 0) return;
+        sync.Delete(Path, note.Id);
         Changed?.Invoke();
     }
 }

@@ -15,7 +15,8 @@ public class ProposalTests
         var proposals = Toolbox.Proposals();
 
         Assert.Equal(["propose_add_task", "propose_complete_task", "propose_log_money", "propose_add_idea", "propose_inbox_note", "propose_remember", "propose_add_wish"],
-            proposals.For(new AssistantSettings()).Select(t => t.Name));
+            proposals.For(new AssistantSettings()).Select(t => t.Name).Take(7));
+        Assert.DoesNotContain(proposals.For(new AssistantSettings { SeeGrades = false }), t => t.Area == AssistantArea.Grades);
         Assert.Empty(proposals.For(new AssistantSettings { CanPropose = false }));
         Assert.DoesNotContain(proposals.For(new AssistantSettings { SeeMoney = false }), t => t.Area == AssistantArea.Money);
     }

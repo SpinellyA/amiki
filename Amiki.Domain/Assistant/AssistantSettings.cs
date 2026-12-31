@@ -27,9 +27,10 @@ public sealed class AssistantSettings : IEntity
     public bool SeeMoney { get; set; } = true;
     public bool SeeInbox { get; set; } = true;
     public bool SeeWeeklyNotes { get; set; } = true;
+    public bool SeeGrades { get; set; } = true;
 
     /// <summary>
-    /// Whether she may suggest changes (add a task, log an expense…) for you to confirm. Only for
+    /// Whether she may suggest changes (add or edit a task, log an expense…) for you to confirm. Only for
     /// areas she can see; she can never change anything on her own.
     /// </summary>
     public bool CanPropose { get; set; } = true;
@@ -49,6 +50,7 @@ public sealed class AssistantSettings : IEntity
         AssistantArea.Money => SeeMoney,
         AssistantArea.Inbox => SeeInbox,
         AssistantArea.WeeklyNotes => SeeWeeklyNotes,
+        AssistantArea.Grades => SeeGrades,
         AssistantArea.Memory => true,
         _ => false,
     };

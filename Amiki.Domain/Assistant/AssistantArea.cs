@@ -8,6 +8,7 @@ public enum AssistantArea
     Money,
     Inbox,
     WeeklyNotes,
+    Grades,
     /// <summary>What she knows about you ("remember this").</summary>
     Memory,
 }

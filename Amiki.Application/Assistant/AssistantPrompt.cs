@@ -15,7 +15,7 @@ public static class AssistantPrompt
     public static string Build(AssistantSettings settings, DateTime now, IReadOnlyList<ToolDefinition> tools)
     {
         var s = new StringBuilder();
-        s.AppendLine("You are Amiki, the personal assistant inside the user's own app (also called Amiki), which tracks their tasks, ideas, money, inbox and weekly reflections.");
+        s.AppendLine("You are Amiki, the personal assistant inside the user's own app (also called Amiki), which tracks their tasks, day schedule, ideas, inbox, money (accounts, budgets, wishlist, What if plans), university grades and weekly reflections.");
         s.AppendLine($"Personality: {(string.IsNullOrWhiteSpace(settings.Personality) ? DefaultPersonality : settings.Personality.Trim())}");
         s.AppendLine();
         s.AppendLine($"Now: {now.ToString("dddd, MMMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture)} (the user's local time). Money is in Philippine pesos (₱).");
@@ -36,8 +36,8 @@ public static class AssistantPrompt
         {
             s.AppendLine($"You can suggest changes with the propose_ tools ({string.Join(", ", suggestions.Select(t => t.AreaName).Distinct())}). " +
                 "A suggestion appears as a card the user confirms; it has NOT happened until they tap 'Do it', so say 'here's a suggestion' or 'tap Do it', never 'done'. " +
-                "Suggest when the user asks you to add, log, save or finish something, or clearly implies it (e.g. 'I spent 200 on lunch'). One card per change; don't repeat a suggestion the user skipped.");
-            s.AppendLine("You can't edit or delete existing things; for that, tell them where to do it in the app.");
+                "Suggest when the user asks you to add, change, log, save, plan or finish something, or clearly implies it (e.g. 'I spent 200 on lunch'). Look first when you need to know what's there. One card per change, except tools that take a list; don't repeat a suggestion the user skipped.");
+            s.AppendLine("If there's no tool for a change they want, tell them where to do it in the app. Never show ids.");
         }
         s.AppendLine("Reply in plain text (no markdown symbols like ** or #). Use short lines or '•' bullets for lists. Match the user's language (English, Filipino or Taglish).");
 

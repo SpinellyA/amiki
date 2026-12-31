@@ -53,4 +53,12 @@ public sealed class GradesStore(Api api, SyncQueue sync) : IRemoteStore
         sync.Put(GoalPath, goal.Id, goal);
         Changed?.Invoke();
     }
+
+    public void RemoveGoal()
+    {
+        if (Goal is null) return;
+        sync.Delete(GoalPath, Goal.Id);
+        Goal = null;
+        Changed?.Invoke();
+    }
 }

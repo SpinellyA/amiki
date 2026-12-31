@@ -11,6 +11,8 @@ public sealed class BudgetStore(Api api, SyncQueue sync, FinanceStore finance) :
 
     public event Action? Changed;
 
+    public IReadOnlyList<Budget> All => _budgets;
+
     public BudgetBook Book => new(_budgets);
 
     public IEnumerable<(string Path, object Data)> Snapshot() => [(Path, _budgets)];

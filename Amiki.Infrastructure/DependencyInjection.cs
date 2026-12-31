@@ -32,7 +32,8 @@ public static class DependencyInjection
         services.AddSingleton<ISecretProtector, ApiKeyProtector>();
 
         services.Configure<GeminiOptions>(config.GetSection("Gemini"));
-        services.AddHttpClient<ILanguageModel, GeminiModel>(http => http.Timeout = TimeSpan.FromSeconds(60));
+        // Short enough that the backup model still gets its turn before the browser gives up (100 seconds).
+        services.AddHttpClient<ILanguageModel, GeminiModel>(http => http.Timeout = TimeSpan.FromSeconds(45));
         return services;
     }
 }

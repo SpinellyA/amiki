@@ -39,7 +39,22 @@
         ProposalKind.LogMoney => Categories.IconOf(Proposal.Category ?? "", Proposal.MoneyKind ?? TxKind.Expense),
         ProposalKind.AddIdea => Icons.Material.Outlined.Lightbulb,
         ProposalKind.Remember => Icons.Material.Outlined.Psychology,
-        ProposalKind.AddWish => Icons.Material.Outlined.FavoriteBorder,
+        ProposalKind.AddWish or ProposalKind.PutTowardWish or ProposalKind.MoveWish => Icons.Material.Outlined.FavoriteBorder,
+        ProposalKind.Change => IconOf(Proposal.Changes![0]),
         _ => Icons.Material.Outlined.Inbox,
+    };
+
+    private static string IconOf(EntityChange change) => change.Values is null ? Icons.Material.Outlined.Delete : change.Kind switch
+    {
+        EntityKind.Task => Icons.Material.Outlined.EditNote,
+        EntityKind.TimeBlock => Icons.Material.Outlined.Schedule,
+        EntityKind.Idea => Icons.Material.Outlined.Lightbulb,
+        EntityKind.Transfer => Icons.Material.Outlined.SwapHoriz,
+        EntityKind.Budget => Icons.Material.Outlined.Speed,
+        EntityKind.Plan => Icons.Material.Outlined.ShowChart,
+        EntityKind.Wish => Icons.Material.Outlined.FavoriteBorder,
+        EntityKind.WeeklyNote => Icons.Material.Outlined.RateReview,
+        EntityKind.Subject or EntityKind.GradeGoal => Icons.Material.Outlined.School,
+        _ => Icons.Material.Outlined.Edit,
     };
 }

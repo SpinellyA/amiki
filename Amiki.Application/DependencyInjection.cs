@@ -62,6 +62,9 @@ public static class DependencyInjection
         services.AddScoped<ILookupTool, ListWishlistTool>();
         services.AddScoped<ILookupTool, BudgetStatusTool>();
         services.AddScoped<ILookupTool, DayScheduleTool>();
+        services.AddScoped<ILookupTool, GradesTool>();
+        services.AddScoped<ILookupTool, ListPlansTool>();
+        services.AddScoped<ILookupTool, ListTransfersTool>();
 
         // What she can suggest. Add one: write an IProposalTool and list it here.
         services.AddScoped<AssistantProposals>();
@@ -72,6 +75,22 @@ public static class DependencyInjection
         services.AddScoped<IProposalTool, ProposeInboxNote>();
         services.AddScoped<IProposalTool, ProposeRemember>();
         services.AddScoped<IProposalTool, ProposeAddWish>();
+        services.AddScoped<IProposalTool, ProposeEditTask>();
+        services.AddScoped<IProposalTool, ProposeDeleteTask>();
+        services.AddScoped<IProposalTool, ProposePlanTime>();
+        services.AddScoped<IProposalTool, ProposeMoveTime>();
+        services.AddScoped<IProposalTool, ProposeEditIdea>();
+        services.AddScoped<IProposalTool, ProposeClearInboxNote>();
+        services.AddScoped<IProposalTool, ProposeEditTransaction>();
+        services.AddScoped<IProposalTool, ProposeRemoveTransaction>();
+        services.AddScoped<IProposalTool, ProposeTransfer>();
+        services.AddScoped<IProposalTool, ProposeSetBudget>();
+        services.AddScoped<IProposalTool, ProposeWhatIf>();
+        services.AddScoped<IProposalTool, ProposePutTowardWish>();
+        services.AddScoped<IProposalTool, ProposeEditWish>();
+        services.AddScoped<IProposalTool, ProposeWeeklyNote>();
+        services.AddScoped<IProposalTool, ProposeAddGrades>();
+        services.AddScoped<IProposalTool, ProposeSetGradeGoal>();
         return services;
     }
 }

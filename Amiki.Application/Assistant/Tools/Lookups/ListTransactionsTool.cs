@@ -8,7 +8,7 @@ namespace Amiki.Application.Assistant.Tools.Lookups;
 public sealed class ListTransactionsTool(MoneyBook money) : ILookupTool
 {
     public ToolDefinition Definition { get; } = ToolDefinition.Create("list_transactions",
-        "Individual transactions in a date range, newest first, optionally filtered by category or note text.",
+        "Individual transactions in a date range, newest first, optionally filtered by category or note text. The id is only for propose_edit_transaction and propose_remove_transaction.",
         AssistantArea.Money, """
         {"type":"object","properties":{
           "from":{"type":"string","description":"yyyy-MM-dd, inclusive"},
@@ -29,6 +29,8 @@ public sealed class ListTransactionsTool(MoneyBook money) : ILookupTool
             .OrderByDescending(f => f.Date)
             .Select(f => new JsonObject
             {
+                // A transfer's fee shows up here too, but it's part of the transfer, not something to edit.
+                ["id"] = f.Category == Category.Fees ? null : f.Id.ToString(),
                 ["date"] = ToolResult.Day(f.Date),
                 ["kind"] = f.Kind == TxKind.Income ? "received" : "spent",
                 ["amount"] = f.Amount,

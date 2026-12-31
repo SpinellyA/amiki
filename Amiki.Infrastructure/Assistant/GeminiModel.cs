@@ -20,7 +20,7 @@ public sealed class GeminiModel(HttpClient http, IOptions<GeminiOptions> options
     private const string Endpoint = "https://generativelanguage.googleapis.com/v1beta/models/";
 
     /// <summary>Most lookups a single reply may make, so a confused model can't loop forever on the free tier.</summary>
-    internal const int MaxToolRounds = 5;
+    internal const int MaxToolRounds = 8;
 
     public string Description => $"Gemini · chat: {options.Value.Model} · background: {options.Value.LightModel}";
 
@@ -77,13 +77,13 @@ public sealed class GeminiModel(HttpClient http, IOptions<GeminiOptions> options
             {
                 content = await SendAsync(model, body, ct);
             }
-            catch (LanguageModelException ex) when (ex.RateLimited && model != options.Value.LightModel)
+            catch (LanguageModelException ex) when ((ex.RateLimited || ex.Busy) && model != options.Value.LightModel)
             {
-                // Out of quota on the chat model: carry on with the light one, which has its own.
+                // The chat model is out of quota or overloaded: carry on with the light one, which has its own.
                 // (Thinking settings are for the chat model, so they're left out.)
                 model = options.Value.LightModel;
                 (body["generationConfig"] as JsonObject)?.Remove("thinkingConfig");
-                note = $"answered by {model}: {ex.Message}";
+                note = $"answered by {model}: {ex.Message.Split(". ")[0].TrimEnd('.')}.";
                 content = await SendAsync(model, body, ct);
             }
             var calls = content["parts"]?.AsArray()
@@ -158,7 +158,7 @@ public sealed class GeminiModel(HttpClient http, IOptions<GeminiOptions> options
             }
             catch (TaskCanceledException) when (!ct.IsCancellationRequested)
             {
-                throw new LanguageModelException("Gemini took too long to answer. Try again, or ask something smaller.");
+                throw new LanguageModelException("Gemini took too long to answer. Try again, or ask something smaller.", busy: true);
             }
 
             // Busy or briefly down: wait and try again, a couple of times.
@@ -171,7 +171,7 @@ public sealed class GeminiModel(HttpClient http, IOptions<GeminiOptions> options
         using (response)
         {
             if (response.StatusCode == HttpStatusCode.ServiceUnavailable)
-                throw new LanguageModelException("Gemini is very busy right now. Try again in a minute.");
+                throw new LanguageModelException("Gemini is very busy right now. Try again in a minute.", busy: true);
             var answer = await response.Content.ReadAsStringAsync(ct);
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
                 throw new LanguageModelException(LimitMessage(answer, model), rateLimited: true);
