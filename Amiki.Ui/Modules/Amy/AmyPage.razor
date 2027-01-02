@@ -29,7 +29,15 @@
                 </span>
                 <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
             </a>
-            <MudText Typo="Typo.body2" Class="muted">Amy can only reach these two folders. Your files and their names stay on this PC: they never go to Amiki's server.</MudText>
+            <a href="amy/activity" class="amy-feature">
+                <MudIcon Icon="@Icons.Material.Outlined.Timeline" />
+                <span class="amy-feature-main">
+                    <span class="amy-feature-name">Activity</span>
+                    <span class="muted">Which apps and sites your time on this PC goes to.</span>
+                </span>
+                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
+            </a>
+            <MudText Typo="Typo.body2" Class="muted">Amy only opens files in the secret folder and Downloads. Your files, their names and your activity stay on this PC: they never go to Amiki's server.</MudText>
             @foreach (var panel in Panels)
             {
                 <DynamicComponent Type="panel.Component" />

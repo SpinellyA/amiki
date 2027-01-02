@@ -1,4 +1,5 @@
 using System.Net;
+using Amiki.Desktop.Activity;
 using Amiki.Desktop.Encryption;
 using Amiki.Desktop.Files;
 using Amiki.Desktop.Security;
@@ -43,6 +44,16 @@ public static class DesktopHost
         builder.Services.AddSingleton<IUpdateScript, InstallerScript>();
         builder.Services.AddSingleton<IFileOpener, WindowsFileOpener>();
         if (OperatingSystem.IsWindows()) builder.Services.AddSingleton<IThumbnailMaker, WindowsThumbnailMaker>();
+        builder.Services.AddSingleton<WebPages>();
+        builder.Services.AddSingleton<ActivityLog>();
+        builder.Services.AddSingleton<ActivityChoicesFile>();
+        builder.Services.AddSingleton<ActivityReports>();
+        builder.Services.AddSingleton<HistoryImport>();
+        builder.Services.AddSingleton<ActivityRecorder>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<ActivityRecorder>());
+        builder.Services.AddSingleton<IBrowserHistory>(services =>
+            new ChromeHistory(options.ChromeData ?? ChromeHistory.DefaultFolder, services.GetRequiredService<ILogger<ChromeHistory>>()));
+        if (OperatingSystem.IsWindows()) builder.Services.AddSingleton<IScreen, WindowsScreen>();
         add(builder.Services);
 
         var app = builder.Build();
@@ -50,6 +61,7 @@ public static class DesktopHost
         app.MapFiles();
         app.MapTags();
         app.MapEncryption();
+        app.MapActivity();
         app.MapUpdates();
         return app;
     }

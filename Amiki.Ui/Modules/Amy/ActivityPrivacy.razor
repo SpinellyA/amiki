@@ -1,0 +1,37 @@
+@* Under the list: what's never recorded, and deleting everything. *@
+@inject DesktopHelper Desktop
+@inject IDialogService Dialogs
+
+<div class="activity-privacy">
+    @if (Never.Count > 0)
+    {
+        <div class="activity-never">
+            <span class="muted">Never recorded:</span>
+            @foreach (var name in Never)
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" CloseIcon="@Icons.Material.Filled.Close"
+                         OnClose="() => TellAsync(Desktop.NeverRecordAsync(name.Key, name.Name, never: false))" title="Click the x to record it again">@name.Name</MudChip>
+            }
+        </div>
+    }
+    <MudText Typo="Typo.body2" Class="muted">
+        This stays on this PC. Amiki's assistant can't see it, and days older than @ActivityReport.KeepDays days are deleted.
+    </MudText>
+    <MudButton Size="Size.Small" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete" OnClick="DeleteAsync">Delete all activity</MudButton>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ActivityName> Never { get; set; } = [];
+    /// <summary>After a change, with why it didn't work or null.</summary>
+    [Parameter] public EventCallback<string?> OnChanged { get; set; }
+
+    private async Task DeleteAsync()
+    {
+        var sure = await Dialogs.ShowMessageBoxAsync("Delete all activity?",
+            "Every recorded day goes, and it can't be undone. How you sorted apps and sites stays.",
+            yesText: "Delete", cancelText: "Cancel");
+        if (sure == true) await TellAsync(Desktop.DeleteActivityAsync());
+    }
+
+    private async Task TellAsync(Task<DesktopReply<object>> change) => await OnChanged.InvokeAsync((await change).Problem);
+}

@@ -3075,3 +3075,105 @@ html, body {
 @media (max-width: 799px) {
     .subject-form { grid-template-columns: 3fr 2fr; }
 }
+
+/* ---------- Amy: activity ---------- */
+
+/* Blue against orange-red, so they also differ for color-blind eyes. */
+.kind-productive { --kind: #2A93C9; }
+.kind-neutral { --kind: #8B8F98; }
+.kind-brainrot { --kind: #E2603F; }
+.kind-unsorted { --kind: transparent; }
+
+.activity { display: grid; gap: 1rem; max-width: 52rem; }
+.activity-off { display: grid; justify-items: start; gap: 0.75rem; padding: 1rem; }
+.activity-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.activity-period { min-width: 6.5rem; font-weight: 600; text-align: center; }
+
+.activity-split { display: grid; gap: 0.75rem; padding: 1rem; }
+.activity-answer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; font-size: 0.85rem; }
+.activity-percent { font-size: 1.75rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+.kind-bar { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 4px; }
+.kind-bar.tall { height: 28px; border-radius: 6px; }
+.kind-bar > span { min-width: 3px; flex-basis: 0; }
+.kind-bar > span, .activity-column > span, .kind-dot { background: var(--kind); }
+.kind-bar > .kind-unsorted, .activity-column > .kind-unsorted, .kind-dot.kind-unsorted {
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--mud-palette-text-secondary) 35%, var(--mud-palette-lines-default)) 0 2px, var(--mud-palette-lines-default) 2px 6px);
+}
+.kind-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.kind-legend > span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.kind-dot { display: inline-block; flex: none; width: 0.65rem; height: 0.65rem; border-radius: 3px; }
+
+.activity-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
+.activity-day {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    padding: 0.5rem 0;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+.activity-day:hover:enabled { background: var(--mud-palette-action-default-hover); }
+.activity-day:disabled { color: var(--mud-palette-text-secondary); cursor: default; }
+.activity-column {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2px;
+    width: 24px;
+    height: 7rem;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+.activity-column > span { flex: 0 1 auto; min-height: 2px; }
+.activity-column > span:first-child { border-radius: 4px 4px 0 0; }
+.activity-day-name { font-weight: 600; }
+.activity-day-time { color: var(--mud-palette-text-secondary); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+
+.activity-list { border-top: 1px solid var(--mud-palette-lines-default); }
+.activity-row { display: flex; align-items: center; gap: 1rem; padding: 0.35rem 0; }
+.activity-open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.35rem 0.25rem;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.activity-open:hover { background: var(--mud-palette-action-default-hover); }
+.activity-open:focus-visible, .activity-day:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; }
+.activity-main { display: grid; flex: 1; gap: 0.35rem; min-width: 0; }
+.activity-line { display: flex; justify-content: space-between; gap: 1rem; }
+.activity-name { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.activity-time { flex: none; color: var(--mud-palette-text-secondary); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+.kind-picker { flex: none; width: auto; border-color: var(--mud-palette-lines-default) !important; }
+.kind-picker .mud-toggle-item { padding-inline: 0.6rem !important; border-color: var(--mud-palette-lines-default) !important; color: var(--mud-palette-text-secondary) !important; font-size: 0.75rem; text-transform: none; }
+.kind-picker .mud-toggle-item-selected { background: color-mix(in srgb, var(--kind) 22%, transparent) !important; color: var(--mud-palette-text-primary) !important; box-shadow: inset 0 -3px 0 var(--kind); }
+
+.activity-inside { display: grid; justify-items: start; gap: 0.5rem; margin: 0 0 0.75rem 2rem; font-size: 0.9rem; }
+.activity-pages { display: grid; gap: 0.35rem; width: 100%; margin: 0; padding: 0; list-style: none; }
+.activity-pages > li, .activity-rule-line { display: flex; align-items: center; gap: 0.5rem; }
+.activity-page { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.activity-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.activity-rule .mud-input-control { flex: 1 1 11rem; margin-top: 0; }
+
+.activity-privacy { display: grid; justify-items: start; gap: 0.5rem; }
+.activity-never { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+
+@media (max-width: 699px) {
+    .activity-row { flex-wrap: wrap; gap: 0.25rem; padding-bottom: 0.75rem; }
+    .activity-open { flex-basis: 100%; }
+    .activity-row > .kind-picker { margin-left: 2rem; }
+}

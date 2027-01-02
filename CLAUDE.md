@@ -58,3 +58,5 @@ Project references enforce it: Domain code can't see EF Core because it doesn't 
   on the server: the server runs in UTC.
 - Every person's data is separated by the `UserId` query filter in `AmikiDb`. The diary is
   never sent to the language model and never shown to the owner.
+- Amy's activity log stays on the owner's PC: never on the server, never sent to the language model.
+  App window titles are never saved (they can be names of secret files), and Incognito is only a time.

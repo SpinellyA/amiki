@@ -33,7 +33,7 @@ internal static class Program
                 .Build();
             var amiki = new Uri(config["Amiki"] ?? throw new InvalidOperationException("Set \"Amiki\" in desktop.json to your Amiki's address."));
             var settings = new DesktopSettingsFile(config["Settings"] ?? DesktopSettingsFile.DefaultPath);
-            var options = new DesktopOptions(amiki, config["Downloads"] ?? KnownFolders.Downloads, Source: config["Source"]);
+            var options = new DesktopOptions(amiki, config["Downloads"] ?? KnownFolders.Downloads, Source: config["Source"], ChromeData: config["ChromeData"]);
             new AmyApplication(options, settings, show, startHidden: background).Run();
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UriFormatException)

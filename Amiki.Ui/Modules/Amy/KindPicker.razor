@@ -1,0 +1,15 @@
+@* Productive, neutral or brainrot. Clicking the chosen one again makes it unsorted. *@
+<MudToggleGroup T="ActivityKind" Value="Value" ValueChanged="ValueChanged" SelectionMode="SelectionMode.ToggleSelection"
+                Size="Size.Small" Outlined="true" Class="@($"kind-picker {ActivityKinds.Style(Value)}")" aria-label="@Label">
+    @foreach (var kind in ActivityKinds.Choices)
+    {
+        <MudToggleItem Value="kind">@kind</MudToggleItem>
+    }
+</MudToggleGroup>
+
+@code {
+    [Parameter, EditorRequired] public ActivityKind Value { get; set; }
+    [Parameter] public EventCallback<ActivityKind> ValueChanged { get; set; }
+    /// <summary>What's being sorted, for screen readers.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+}

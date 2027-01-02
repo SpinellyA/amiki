@@ -1,0 +1,145 @@
+@page "/amy/activity"
+@inject DesktopHelper Desktop
+@inject ISnackbar Snackbar
+
+<AmyShell Title="Activity" Subtitle="Where your time on this PC goes." Page="amy/activity" Context="folder">
+    @if (_report is null)
+    {
+        @if (_problem is null)
+        {
+            <MudProgressLinear Color="Color.Primary" Indeterminate="true" aria-label="Adding up your time" />
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Error" Dense="true">@_problem</MudAlert>
+        }
+    }
+    else
+    {
+        <div class="activity">
+            @if (!_report.On)
+            {
+                <MudPaper Class="activity-off" Outlined="true" Elevation="0">
+                    <MudText Typo="Typo.h6" HtmlTag="h2">Amy isn't recording</MudText>
+                    <MudText Typo="Typo.body2">
+                        When it's on, she notes which app or Chrome site is in front, and stops when you step away. Apps are saved by name only.
+                        Incognito counts as one 🙈 entry, without sites or titles. The first time, she also adds up to @ActivityReport.KeepDays days from Chrome's history, which are only about right.
+                    </MudText>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_switching" OnClick="() => SwitchAsync(true)">@(_switching ? "Turning on…" : "Turn on")</MudButton>
+                </MudPaper>
+            }
+
+            <div class="activity-bar">
+                <MudToggleGroup T="bool" Value="_period.IsWeek" ValueChanged="week => ShowAsync(week ? ActivityPeriod.Week(_period.From) : DayIn(_period))"
+                                Color="Color.Primary" Size="Size.Small" Outlined="true" Class="period-switch" aria-label="Show a day or a week">
+                    <MudToggleItem Value="false">Day</MudToggleItem>
+                    <MudToggleItem Value="true">Week</MudToggleItem>
+                </MudToggleGroup>
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" aria-label="Earlier" OnClick="() => ShowAsync(_period.Previous)"
+                               Disabled="_period.Previous.To < Today.AddDays(-ActivityReport.KeepDays)" />
+                <span class="activity-period">@_period.Label(Today)</span>
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" aria-label="Later" OnClick="() => ShowAsync(_period.Next)"
+                               Disabled="_period.Next.From > Today" />
+                <MudSpacer />
+                @if (_report.On)
+                {
+                    <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Pause" OnClick="() => SwitchAsync(false)">Pause</MudButton>
+                }
+            </div>
+
+            @if (_shown != _period)
+            {
+                <MudProgressLinear Color="Color.Primary" Indeterminate="true" aria-label="Adding up your time" />
+            }
+            else if (_total.Total == 0)
+            {
+                <div class="empty">
+                    <MudIcon Icon="@Icons.Material.Outlined.Timeline" Size="Size.Large" />
+                    <MudText Typo="Typo.body1">Nothing recorded.</MudText>
+                    @if (_report.On && _period.Contains(Today))
+                    {
+                        <MudText Typo="Typo.body2">Use your PC for a minute, then come back.</MudText>
+                    }
+                </div>
+            }
+            else
+            {
+                <ActivitySplit Time="_total" />
+                @if (_period.IsWeek)
+                {
+                    <ActivityWeek Days="_report.Days" OnPick="day => ShowAsync(ActivityPeriod.Day(day))" />
+                }
+                @if (_report.Days.Any(d => d.Rough))
+                {
+                    <MudText Typo="Typo.body2" Class="muted">@(_period.IsWeek ? "Days marked ~ are" : "This day is") a rough guess from Chrome's history, without apps.</MudText>
+                }
+                <div class="activity-list">
+                    @foreach (var item in _report.Items.Take(_all ? int.MaxValue : Few))
+                    {
+                        <ActivityRow @key="item.Key" Item="item" Longest="_report.Items[0].Time.Total" Rules="_report.Rules" OnChanged="ChangedAsync" />
+                    }
+                    @if (!_all && _report.Items.Count > Few)
+                    {
+                        <MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => _all = true">Show @(_report.Items.Count - Few) more</MudButton>
+                    }
+                </div>
+            }
+            <ActivityPrivacy Never="_report.Never" OnChanged="ChangedAsync" />
+        </div>
+    }
+</AmyShell>
+
+@code {
+    private const int Few = 15;
+
+    private ActivityPeriod _period = ActivityPeriod.Day(Today);
+    /// <summary>What the numbers on the page are about. Behind <see cref="_period"/> while the next ones are added up.</summary>
+    private ActivityPeriod _shown;
+    private ActivityReport? _report;
+    private ActivityTime _total = new();
+    private string? _problem;
+    private bool _switching;
+    private bool _all;
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    // Today when it's in that week, otherwise the week's first day.
+    private static ActivityPeriod DayIn(ActivityPeriod week) => ActivityPeriod.Day(week.Contains(Today) ? Today : week.From);
+
+    private async Task ShowAsync(ActivityPeriod period)
+    {
+        (_period, _all) = (period, false);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var asked = _period;
+        var reply = await Desktop.ActivityAsync(asked.From, asked.To);
+        if (asked != _period) return; // you've moved on while she was adding up
+        _problem = reply.Problem;
+        if (reply.Value is null)
+        {
+            if (_report is not null && _problem is not null) Snackbar.Add(_problem, Severity.Error);
+            return;
+        }
+        (_report, _shown) = (reply.Value, asked);
+        _total = _report.Days.Aggregate(new ActivityTime(), (sum, day) => sum + day.Time);
+    }
+
+    private async Task SwitchAsync(bool on)
+    {
+        _switching = true;
+        var reply = await Desktop.SetActivityAsync(on);
+        _switching = false;
+        await ChangedAsync(reply.Problem);
+    }
+
+    private async Task ChangedAsync(string? problem)
+    {
+        if (problem is not null) Snackbar.Add(problem, Severity.Error);
+        await LoadAsync();
+    }
+}

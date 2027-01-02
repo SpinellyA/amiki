@@ -96,6 +96,22 @@ public sealed class DesktopHelper(IJSRuntime js, IAmyConnection connection)
 
     public Task<DesktopReply<EncryptionProgress>> EncryptionProgressAsync() => SendAsync<EncryptionProgress>(HttpMethod.Get, "encryption/progress");
 
+    public Task<DesktopReply<ActivityReport>> ActivityAsync(DateOnly from, DateOnly to) =>
+        SendAsync<ActivityReport>(HttpMethod.Get, $"activity?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+
+    public Task<DesktopReply<object>> SetActivityAsync(bool on) => SendAsync<object>(HttpMethod.Put, "activity/on", new SetActivityRequest(on));
+
+    public Task<DesktopReply<object>> SortActivityAsync(string key, ActivityKind kind) =>
+        SendAsync<object>(HttpMethod.Put, "activity/kind", new SortActivityRequest(key, kind));
+
+    /// <summary>Adds a rule or changes its kind. As Unsorted, removes it.</summary>
+    public Task<DesktopReply<object>> SaveRuleAsync(PageRule rule) => SendAsync<object>(HttpMethod.Put, "activity/rule", rule);
+
+    public Task<DesktopReply<object>> NeverRecordAsync(string key, string name, bool never) =>
+        SendAsync<object>(HttpMethod.Put, "activity/never", new NeverRecordRequest(key, name, never));
+
+    public Task<DesktopReply<object>> DeleteActivityAsync() => SendAsync<object>(HttpMethod.Post, "activity/delete");
+
     /// <param name="view">Where Amy said the file can be seen.</param>
     public async Task<string> ReadTextAsync(string view)
     {

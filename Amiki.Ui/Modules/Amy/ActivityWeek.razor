@@ -1,0 +1,25 @@
+@* One column per day, all on the same scale. Clicking one opens that day. *@
+<div class="activity-week">
+    @foreach (var day in Days)
+    {
+        <button type="button" class="activity-day" disabled="@(day.Time.Total == 0)" @onclick="() => OnPick.InvokeAsync(day.Date)"
+                title="@ActivityKinds.Describe(day.Time)" aria-label="@($"{day.Date:dddd}: {ActivityKinds.Describe(day.Time)}")">
+            <span class="activity-column">
+                @foreach (var kind in ActivityKinds.All.Reverse().Where(k => day.Time.Of(k) > 0))
+                {
+                    <span class="@ActivityKinds.Style(kind)" style="height: @Height(day.Time.Of(kind))"></span>
+                }
+            </span>
+            <span class="activity-day-name">@day.Date.ToString("ddd")</span>
+            <span class="activity-day-time">@(day.Time.Total == 0 ? "–" : (day.Rough ? "~" : "") + Duration.Text(day.Time.Total))</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ActivityDay> Days { get; set; } = [];
+    [Parameter] public EventCallback<DateOnly> OnPick { get; set; }
+
+    private string Height(int seconds) =>
+        FormattableString.Invariant($"{100.0 * seconds / Days.Max(d => d.Time.Total):0.##}%");
+}

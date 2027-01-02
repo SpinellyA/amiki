@@ -1,4 +1,5 @@
 using System.Windows;
+using Amiki.Desktop.Activity;
 using Amiki.Desktop.Settings;
 using Amiki.Desktop.Updates;
 using Microsoft.AspNetCore.Builder;
@@ -26,7 +27,9 @@ public sealed class AmyApplication : Application, IWindowState
     {
         (_settings, _startHidden, _website) = (settings, startHidden, new AmikiWebsite(options, settings));
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        _host = DesktopHost.Build(options, settings, services => services.AddSingleton<IWindowState>(this));
+        _host = DesktopHost.Build(options, settings, services => services
+            .AddSingleton<IWindowState>(this)
+            .AddSingleton<IIncognitoCheck, ChromeToolbar>());
         // On another thread: the host waits for work that would otherwise want this one.
         Task.Run(() => _host.StartAsync()).GetAwaiter().GetResult();
         _startedAgain = ThreadPool.RegisterWaitForSingleObject(show, (_, _) => Dispatcher.BeginInvoke(ShowWindow), null, Timeout.Infinite, executeOnlyOnce: false);

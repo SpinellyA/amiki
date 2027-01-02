@@ -10,5 +10,6 @@ public static class AmyViews
         new("Amy", "amy"),
         new("Secret folder", "amy/secret"),
         new("Downloads", "amy/downloads"),
+        new("Activity", "amy/activity"),
     ];
 }

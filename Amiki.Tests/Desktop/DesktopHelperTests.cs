@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Net.Sockets;
 using Amiki.Contracts.Desktop;
 using Amiki.Desktop;
+using Amiki.Desktop.Activity;
 using Amiki.Desktop.Files;
 using Amiki.Desktop.Settings;
 using Amiki.Desktop.Thumbnails;
@@ -20,6 +21,7 @@ public sealed class DesktopHelperTests : IAsyncLifetime
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"amiki-desktop-{Guid.NewGuid():N}");
     private readonly RecordingOpener _opener = new();
     private readonly FakeUpdateScript _update = new();
+    private readonly FakeHistory _history = new();
     private WebApplication _app = null!;
     private DesktopSettingsFile _settings = null!;
     private int _port;
@@ -38,6 +40,8 @@ public sealed class DesktopHelperTests : IAsyncLifetime
             services.AddSingleton<IFileOpener>(_opener);
             services.AddSingleton<IThumbnailMaker, FakeThumbnails>();
             services.AddSingleton<IUpdateScript>(_update);
+            services.AddSingleton<IScreen, FakeScreen>();
+            services.AddSingleton<IBrowserHistory>(_history);
             services.AddSingleton<IWindowState>(new FakeWindow { IsOpen = true });
         });
         await _app.StartAsync();
@@ -329,6 +333,41 @@ public sealed class DesktopHelperTests : IAsyncLifetime
         Assert.Equal(first.Read(), new DesktopSettingsFile(path).Read());
         Assert.Equal(64, first.Read().Code.Length);
     }
+
+    [Fact]
+    public async Task Activity_is_off_until_turned_on_and_can_be_sorted_hidden_and_deleted()
+    {
+        var yesterday = DateOnly.FromDateTime(DateTime.Today).AddDays(-1);
+        var address = $"activity?from={yesterday:yyyy-MM-dd}&to={yesterday:yyyy-MM-dd}";
+        var noon = new DateTimeOffset(yesterday.ToDateTime(new TimeOnly(12, 0)));
+        _history.Made.Add(new("https://good.example/", "Good", noon, TimeSpan.FromMinutes(5)));
+        _history.Made.Add(new("https://bad.example/", "Bad", noon.AddHours(1), TimeSpan.FromMinutes(5)));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Client(code: "guess").GetAsync(address)).StatusCode);
+        var off = (await Client().GetFromJsonAsync<ActivityReport>(address))!;
+        Assert.False(off.On);
+        Assert.Empty(off.Items);
+
+        await PutAsync("activity/on", new SetActivityRequest(true));
+        await PutAsync("activity/kind", new SortActivityRequest("site:good.example", ActivityKind.Productive));
+        await PutAsync("activity/rule", new PageRule("site:bad.example", " bad ", ActivityKind.Brainrot));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().PutAsJsonAsync("activity/rule", new PageRule("site:bad.example", " ", ActivityKind.Brainrot))).StatusCode);
+        var on = (await Client().GetFromJsonAsync<ActivityReport>(address))!;
+        Assert.True(on.On);
+        Assert.Equal(new ActivityDay(yesterday, new ActivityTime(Productive: 300, Brainrot: 300), Rough: true), Assert.Single(on.Days));
+
+        await PutAsync("activity/never", new NeverRecordRequest("site:bad.example", "bad.example", true));
+        var hidden = (await Client().GetFromJsonAsync<ActivityReport>(address))!;
+        Assert.Equal("good.example", Assert.Single(hidden.Items).Name);
+        Assert.Equal("bad.example", Assert.Single(hidden.Never).Name);
+
+        (await Client().PostAsync("activity/delete", null)).EnsureSuccessStatusCode();
+        await PutAsync("activity/on", new SetActivityRequest(true));
+        Assert.Empty((await Client().GetFromJsonAsync<ActivityReport>(address))!.Items);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().GetAsync("activity?from=2020-01-01&to=2027-01-01")).StatusCode);
+    }
+
+    private async Task PutAsync(string path, object body) => (await Client().PutAsync(path, JsonContent.Create(body, body.GetType()))).EnsureSuccessStatusCode();
 
     private async Task ChooseVaultAsync() =>
         (await Client().PutAsJsonAsync("folder", new SetFolderRequest(Vault))).EnsureSuccessStatusCode();

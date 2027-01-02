@@ -1,0 +1,109 @@
+@* One app or site: its time, what it is, and, opened up, its pages. *@
+@inject DesktopHelper Desktop
+@inject IDialogService Dialogs
+
+<div class="activity-row">
+    <button type="button" class="activity-open" aria-expanded="@(_open ? "true" : "false")" @onclick="() => _open = !_open">
+        <MudIcon Icon="@(_open ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)" Size="Size.Small" />
+        <span class="activity-main">
+            <span class="activity-line">
+                <span class="activity-name">@Item.Name</span>
+                <span class="activity-time">@Duration.Text(Item.Time.Total)</span>
+            </span>
+            <span class="kind-bar" style="width: @Width" title="@ActivityKinds.Describe(Item.Time)">
+                @foreach (var kind in ActivityKinds.All.Where(k => Item.Time.Of(k) > 0))
+                {
+                    <span class="@ActivityKinds.Style(kind)" style="flex-grow: @Item.Time.Of(kind)"></span>
+                }
+            </span>
+        </span>
+    </button>
+    <KindPicker Value="Item.Kind" ValueChanged="kind => TellAsync(Desktop.SortActivityAsync(Item.Key, kind))" Label="@($"What {Item.Name} is")" />
+</div>
+@if (_open)
+{
+    <div class="activity-inside">
+        @if (Item.Pages.Count > 0)
+        {
+            <ul class="activity-pages">
+                @foreach (var visited in Item.Pages.Take(_all ? int.MaxValue : Few))
+                {
+                    <li>
+                        <i class="kind-dot @ActivityKinds.Style(visited.Kind)" title="@visited.Kind"></i>
+                        <span class="activity-page">@visited.Title</span>
+                        <span class="activity-time">@Duration.Text(visited.Seconds)</span>
+                    </li>
+                }
+            </ul>
+            @if (!_all && Item.Pages.Count > Few)
+            {
+                <MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => _all = true">Show @(Item.Pages.Count - Few) more</MudButton>
+            }
+            <form class="activity-rule" @onsubmit="AddRuleAsync" @onsubmit:preventDefault>
+                <span>Pages with</span>
+                <MudTextField @bind-Value="_words" Placeholder="a word, like lecture" Variant="Variant.Outlined" Margin="Margin.Dense" aria-label="Word in the title" />
+                <span>in the title are</span>
+                <KindPicker @bind-Value="_kind" Label="What those pages are" />
+                <MudButton ButtonType="ButtonType.Submit" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                           Disabled="_kind == ActivityKind.Unsorted || string.IsNullOrWhiteSpace(_words)">Add</MudButton>
+            </form>
+            @foreach (var rule in Rules.Where(r => r.Key == Item.Key))
+            {
+                <div class="activity-rule-line">
+                    <i class="kind-dot @ActivityKinds.Style(rule.Kind)"></i>
+                    <span>Pages with “@rule.Words” are @rule.Kind.ToString().ToLowerInvariant()</span>
+                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="@($"Remove the rule for {rule.Words}")"
+                                   OnClick="() => TellAsync(Desktop.SaveRuleAsync(rule with { Kind = ActivityKind.Unsorted }))" />
+                </div>
+            }
+        }
+        else
+        {
+            <p class="muted">@Nothing</p>
+        }
+        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.VisibilityOff" OnClick="NeverAsync">Never record this</MudButton>
+    </div>
+}
+
+@code {
+    private const int Few = 10;
+
+    [Parameter, EditorRequired] public ActivityItem Item { get; set; } = default!;
+    /// <summary>The longest time in the list, which gets the full-width bar.</summary>
+    [Parameter, EditorRequired] public int Longest { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<PageRule> Rules { get; set; } = [];
+    /// <summary>After a change, with why it didn't work or null.</summary>
+    [Parameter] public EventCallback<string?> OnChanged { get; set; }
+
+    private bool _open;
+    private bool _all;
+    private string _words = "";
+    private ActivityKind _kind;
+
+    private string Width => FormattableString.Invariant($"{Math.Max(1, 100.0 * Item.Time.Total / Math.Max(1, Longest)):0.##}%");
+
+    private string Nothing => Item.Key switch
+    {
+        "incognito" => "Only the time is kept: no sites and no titles.",
+        "chrome" => "New tabs, settings, files, and pages whose site Amy couldn't tell.",
+        _ when Item.Key.StartsWith("app:") => "Window titles of apps aren't kept, because they can be names of your files.",
+        _ => "No page titles are kept for this one.",
+    };
+
+    private async Task AddRuleAsync()
+    {
+        if (_kind == ActivityKind.Unsorted || string.IsNullOrWhiteSpace(_words)) return;
+        await TellAsync(Desktop.SaveRuleAsync(new(Item.Key, _words, _kind)));
+        (_words, _kind) = ("", ActivityKind.Unsorted);
+    }
+
+    private async Task NeverAsync()
+    {
+        var sure = await Dialogs.ShowMessageBoxAsync($"Never record {Item.Name}?",
+            "This also deletes the time already recorded for it. You can let Amy record it again later, but the deleted time doesn't come back.",
+            yesText: "Never record", cancelText: "Cancel");
+        if (sure == true) await TellAsync(Desktop.NeverRecordAsync(Item.Key, Item.Name, never: true));
+    }
+
+    private async Task TellAsync(Task<DesktopReply<object>> change) => await OnChanged.InvokeAsync((await change).Problem);
+}

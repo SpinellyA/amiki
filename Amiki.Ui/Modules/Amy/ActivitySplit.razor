@@ -1,0 +1,35 @@
+@* The answer first: how much was productive, as a number, a bar and a legend. *@
+<MudPaper Class="activity-split" Outlined="true" Elevation="0">
+    @if (Time.ProductivePercent is { } percent)
+    {
+        <div class="activity-answer">
+            <span class="activity-percent">@percent% productive</span>
+            <span class="muted">@(100 - percent)% brainrot. Neutral and unsorted time isn't counted in this.</span>
+        </div>
+    }
+    else
+    {
+        <div class="activity-answer">
+            <span class="activity-percent">@Duration.Text(Time.Total)</span>
+            <span class="muted">Say below what's productive and what's brainrot, and the split shows here.</span>
+        </div>
+    }
+    <div class="kind-bar tall" role="img" aria-label="@ActivityKinds.Describe(Time)">
+        @foreach (var kind in Shown)
+        {
+            <span class="@ActivityKinds.Style(kind)" style="flex-grow: @Time.Of(kind)" title="@kind @Duration.Text(Time.Of(kind))"></span>
+        }
+    </div>
+    <div class="kind-legend">
+        @foreach (var kind in Shown)
+        {
+            <span><i class="kind-dot @ActivityKinds.Style(kind)"></i>@kind <strong>@Duration.Text(Time.Of(kind))</strong></span>
+        }
+    </div>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public ActivityTime Time { get; set; } = new();
+
+    private IEnumerable<ActivityKind> Shown => ActivityKinds.All.Where(k => Time.Of(k) > 0);
+}
