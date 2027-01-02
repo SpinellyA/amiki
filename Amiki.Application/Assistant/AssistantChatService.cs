@@ -50,9 +50,9 @@ public sealed class AssistantChatService(IAmikiDb db, ILanguageModel model, Assi
         (await model.ChatAsync("You are Amiki, a friendly assistant.", [], "Say hi to me in under ten words.", [],
             (_, _) => throw new ToolException("No tools."), ThinkingLevels.Low, ct)).Text;
 
-    // Only the owner edits what she knows about someone, so "remember this" is the owner's alone.
+    // Only the owner has Amy, who knows about activity. Only the owner edits what she knows about someone, so "remember this" is the owner's alone.
     private IReadOnlyList<ToolDefinition> Allowed(AssistantSettings settings) =>
-        [.. tools.For(settings), .. proposals.For(settings, canRemember: user.IsOwner)];
+        [.. tools.For(settings, user.IsOwner), .. proposals.For(settings, canRemember: user.IsOwner)];
 
     // Saved settings, or the defaults if nothing was changed yet.
     private async Task<AssistantSettings> SettingsAsync(CancellationToken ct) =>

@@ -13,9 +13,9 @@ public sealed class AssistantTools(IEnumerable<ILookupTool> tools)
 {
     private readonly IReadOnlyList<ILookupTool> _tools = [.. tools];
 
-    /// <summary>The lookups for the areas she's allowed to see.</summary>
-    public IReadOnlyList<ToolDefinition> For(AssistantSettings settings) =>
-        [.. _tools.Select(t => t.Definition).Where(d => settings.CanSee(d.Area))];
+    /// <summary>The lookups for the areas she's allowed to see. Activity comes from Amy, so only for the owner.</summary>
+    public IReadOnlyList<ToolDefinition> For(AssistantSettings settings, bool isOwner = true) =>
+        [.. _tools.Select(t => t.Definition).Where(d => settings.CanSee(d.Area) && (d.Area != AssistantArea.Activity || isOwner))];
 
     /// <summary>Runs a lookup the model asked for. Only tools in <paramref name="allowed"/> run.</summary>
     public Task<JsonNode> RunAsync(ToolCall call, IReadOnlyList<ToolDefinition> allowed, DateTime today, CancellationToken ct)

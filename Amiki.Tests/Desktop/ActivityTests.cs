@@ -240,6 +240,34 @@ public sealed class ActivityTests : IDisposable
         Assert.Equal([true, false], report.Days.Select(d => d.Rough));
     }
 
+    [Fact]
+    public void The_summary_for_amiki_has_names_and_minutes_but_no_titles()
+    {
+        _log.Add(
+        [
+            new(Today, new("site:youtube.com", "youtube.com"), "Private title", 3600), new(Today, new("site:youtube.com", "youtube.com"), "Lecture", 1800),
+            new(Today, Subject.Incognito, null, 600), new(Today, Subject.App("x.exe", "Blink"), null, 10),
+            new(Today.AddDays(-30), Subject.Incognito, null, 600),
+        ]);
+        _choices.Change(c => c.Sort("site:youtube.com", ActivityKind.Brainrot).Sort(new PageRule("site:youtube.com", "lecture", ActivityKind.Productive)));
+
+        var day = Assert.Single(_reports.Summary(Today));
+
+        Assert.Equal([new("youtube.com", 30, 0, 60, 0), new("🙈 Incognito", 0, 0, 0, 10)], day.Items);
+        Assert.DoesNotContain("rivate", System.Text.Json.JsonSerializer.Serialize(day));
+    }
+
+    [Fact]
+    public void The_smallest_ones_of_a_busy_day_are_added_up()
+    {
+        _log.Add(Enumerable.Range(1, 35).Select(i => new RecordedTime(Today, Subject.App($"{i}.exe", $"App {i}"), null, i * 60)));
+
+        var items = Assert.Single(_reports.Summary(Today)).Items;
+
+        Assert.Equal(SharedActivity.MaxItems + 1, items.Count);
+        Assert.Equal(new SharedItem("Everything else", 0, 0, 0, 1 + 2 + 3 + 4 + 5), items[^1]);
+    }
+
     [Theory]
     [InlineData("https://www.youtube.com/watch?v=1", "site:youtube.com")]
     [InlineData("https://m.youtube.com/watch?v=1", "site:youtube.com")]

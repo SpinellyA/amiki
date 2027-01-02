@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Amiki.Contracts.Desktop;
+using Amiki.Domain.Activity;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -99,18 +100,31 @@ public sealed class DesktopHelper(IJSRuntime js, IAmyConnection connection)
     public Task<DesktopReply<ActivityReport>> ActivityAsync(DateOnly from, DateOnly to) =>
         SendAsync<ActivityReport>(HttpMethod.Get, $"activity?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
 
-    public Task<DesktopReply<object>> SetActivityAsync(bool on) => SendAsync<object>(HttpMethod.Put, "activity/on", new SetActivityRequest(on));
+    /// <summary>The last month by name and minutes, without page titles.</summary>
+    public Task<DesktopReply<List<SharedDay>>> ActivitySummaryAsync() => SendAsync<List<SharedDay>>(HttpMethod.Get, "activity/summary");
+
+    /// <summary>You sorted, hid, deleted or switched something about activity here.</summary>
+    public event Action? ActivityChanged;
+
+    public Task<DesktopReply<object>> SetActivityAsync(bool on) => ChangeActivityAsync(HttpMethod.Put, "activity/on", new SetActivityRequest(on));
 
     public Task<DesktopReply<object>> SortActivityAsync(string key, ActivityKind kind) =>
-        SendAsync<object>(HttpMethod.Put, "activity/kind", new SortActivityRequest(key, kind));
+        ChangeActivityAsync(HttpMethod.Put, "activity/kind", new SortActivityRequest(key, kind));
 
     /// <summary>Adds a rule or changes its kind. As Unsorted, removes it.</summary>
-    public Task<DesktopReply<object>> SaveRuleAsync(PageRule rule) => SendAsync<object>(HttpMethod.Put, "activity/rule", rule);
+    public Task<DesktopReply<object>> SaveRuleAsync(PageRule rule) => ChangeActivityAsync(HttpMethod.Put, "activity/rule", rule);
 
     public Task<DesktopReply<object>> NeverRecordAsync(string key, string name, bool never) =>
-        SendAsync<object>(HttpMethod.Put, "activity/never", new NeverRecordRequest(key, name, never));
+        ChangeActivityAsync(HttpMethod.Put, "activity/never", new NeverRecordRequest(key, name, never));
 
-    public Task<DesktopReply<object>> DeleteActivityAsync() => SendAsync<object>(HttpMethod.Post, "activity/delete");
+    public Task<DesktopReply<object>> DeleteActivityAsync() => ChangeActivityAsync(HttpMethod.Post, "activity/delete");
+
+    private async Task<DesktopReply<object>> ChangeActivityAsync(HttpMethod method, string path, object? body = null)
+    {
+        var reply = await SendAsync<object>(method, path, body);
+        if (reply.Problem is null) ActivityChanged?.Invoke();
+        return reply;
+    }
 
     /// <param name="view">Where Amy said the file can be seen.</param>
     public async Task<string> ReadTextAsync(string view)

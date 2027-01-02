@@ -29,6 +29,9 @@ public sealed class AssistantSettings : IEntity
     public bool SeeWeeklyNotes { get; set; } = true;
     public bool SeeGrades { get; set; } = true;
 
+    /// <summary>Time per app and site on the PC. Off also means it isn't stored online.</summary>
+    public bool SeeActivity { get; set; } = true;
+
     /// <summary>
     /// Whether she may suggest changes (add or edit a task, log an expense…) for you to confirm. Only for
     /// areas she can see; she can never change anything on her own.
@@ -51,6 +54,7 @@ public sealed class AssistantSettings : IEntity
         AssistantArea.Inbox => SeeInbox,
         AssistantArea.WeeklyNotes => SeeWeeklyNotes,
         AssistantArea.Grades => SeeGrades,
+        AssistantArea.Activity => SeeActivity,
         AssistantArea.Memory => true,
         _ => false,
     };

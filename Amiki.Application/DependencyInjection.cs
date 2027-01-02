@@ -8,6 +8,7 @@ using Amiki.Application.Diary;
 using Amiki.Application.Entities;
 using Amiki.Application.Finance;
 using Amiki.Application.People;
+using Amiki.Domain.Activity;
 using Amiki.Domain.Assistant;
 using Amiki.Domain.Clock;
 using Amiki.Domain.Diary;
@@ -36,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<EntityRules<DiaryEntry>, DiaryRules>();
         services.AddScoped<EntityRules<AssistantSettings>, AssistantSettingsRules>();
         services.AddScoped<EntityRules<TimeBlock>, TimeBlockRules>();
+        services.AddScoped<EntityRules<SharedActivity>, SharedActivityRules>();
 
         services.AddScoped<PeopleService>();
         services.AddScoped<MyAccountService>();
@@ -65,6 +67,7 @@ public static class DependencyInjection
         services.AddScoped<ILookupTool, GradesTool>();
         services.AddScoped<ILookupTool, ListPlansTool>();
         services.AddScoped<ILookupTool, ListTransfersTool>();
+        services.AddScoped<ILookupTool, ActivityTool>();
 
         // What she can suggest. Add one: write an IProposalTool and list it here.
         services.AddScoped<AssistantProposals>();

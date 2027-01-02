@@ -60,6 +60,7 @@ var api = app.MapGroup("/api");
 if (auth.Enabled) api.RequireAuthorization(GoogleSignIn.Policy);
 api.MapPlanning();
 api.MapGrades();
+api.MapActivity();
 api.MapFinance();
 api.MapReflection();
 api.MapAssistant();

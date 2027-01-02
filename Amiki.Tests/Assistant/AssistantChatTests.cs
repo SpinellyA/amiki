@@ -56,9 +56,9 @@ public class AssistantChatTests
 
         var all = tools.For(new AssistantSettings()).Select(t => t.AreaName).Distinct().ToList();
         var noMoney = tools.For(new AssistantSettings { SeeMoney = false }).Select(t => t.AreaName).ToList();
-        var nothing = tools.For(new AssistantSettings { SeeTasks = false, SeeIdeas = false, SeeMoney = false, SeeInbox = false, SeeWeeklyNotes = false, SeeGrades = false });
+        var nothing = tools.For(new AssistantSettings { SeeTasks = false, SeeIdeas = false, SeeMoney = false, SeeInbox = false, SeeWeeklyNotes = false, SeeGrades = false, SeeActivity = false });
 
-        Assert.Equal(["tasks", "ideas", "money", "inbox", "weekly notes", "grades"], all);
+        Assert.Equal(["tasks", "ideas", "money", "inbox", "weekly notes", "grades", "computer activity"], all);
         Assert.DoesNotContain("money", noMoney);
         Assert.Empty(nothing);
         Assert.DoesNotContain([.. tools.For(new AssistantSettings()), .. Toolbox.Proposals().For(new AssistantSettings())], t => t.Name.Contains("diary"));

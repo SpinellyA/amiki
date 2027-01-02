@@ -21,6 +21,7 @@ public sealed record ToolDefinition(string Name, string Description, JsonObject?
     public string AreaName => Area switch
     {
         AssistantArea.WeeklyNotes => "weekly notes",
+        AssistantArea.Activity => "computer activity",
         _ => Area.ToString().ToLowerInvariant(),
     };
 }

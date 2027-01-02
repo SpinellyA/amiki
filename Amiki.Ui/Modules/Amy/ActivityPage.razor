@@ -25,6 +25,7 @@
                         When it's on, she notes which app or Chrome site is in front, and stops when you step away. Apps are saved by name only.
                         Incognito counts as one 🙈 entry, without sites or titles. The first time, she also adds up to @ActivityReport.KeepDays days from Chrome's history, which are only about right.
                     </MudText>
+                    <MudText Typo="Typo.body2" Class="muted">Amiki's chat gets names and times from it, never page titles. You can switch that off in her settings.</MudText>
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_switching" OnClick="() => SwitchAsync(true)">@(_switching ? "Turning on…" : "Turn on")</MudButton>
                 </MudPaper>
             }

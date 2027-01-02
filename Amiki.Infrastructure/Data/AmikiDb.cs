@@ -2,6 +2,7 @@ using System.Text.Json;
 using Amiki.Application.Data;
 using Amiki.Application.People;
 using Amiki.Domain;
+using Amiki.Domain.Activity;
 using Amiki.Domain.People;
 using Amiki.Domain.Assistant;
 using Amiki.Domain.Clock;
@@ -59,6 +60,7 @@ public sealed class AmikiDb(DbContextOptions<AmikiDb> options, ICurrentUser user
     public DbSet<TimeBlock> TimeBlocks => Set<TimeBlock>();
     public DbSet<Subject> Subjects => Set<Subject>();
     public DbSet<GradeGoal> GradeGoals => Set<GradeGoal>();
+    public DbSet<SharedActivity> SharedActivity => Set<SharedActivity>();
 
     private static readonly JsonSerializerOptions Json = AmikiJson.Create();
 
@@ -98,6 +100,7 @@ public sealed class AmikiDb(DbContextOptions<AmikiDb> options, ICurrentUser user
         PerPerson<TimeBlock>(model);
         PerPerson<Subject>(model);
         PerPerson<GradeGoal>(model);
+        PerPerson<SharedActivity>(model);
 
         model.Entity<InboxItem>().ToTable("inbox_items");
 
@@ -139,6 +142,21 @@ public sealed class AmikiDb(DbContextOptions<AmikiDb> options, ICurrentUser user
             goal.ToTable("grade_goals");
             goal.Property(g => g.Target).HasConversion<string>().HasMaxLength(16);
             goal.Property(g => g.EarlierAverage).HasPrecision(6, 4); // honors are decided on more than two decimals
+        });
+
+        model.Entity<SharedActivity>(activity =>
+        {
+            activity.ToTable("shared_activity");
+            // Always replaced as a whole, so the days live in a jsonb column on the one row.
+            activity.Property(a => a.Days)
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    days => JsonSerializer.Serialize(days, Json),
+                    json => JsonSerializer.Deserialize<List<SharedDay>>(json, Json) ?? new List<SharedDay>(),
+                    new ValueComparer<List<SharedDay>>(
+                        (a, b) => JsonSerializer.Serialize(a, Json) == JsonSerializer.Serialize(b, Json),
+                        days => JsonSerializer.Serialize(days, Json).GetHashCode(),
+                        days => JsonSerializer.Deserialize<List<SharedDay>>(JsonSerializer.Serialize(days, Json), Json)!));
         });
 
         model.Entity<Budget>(budget =>

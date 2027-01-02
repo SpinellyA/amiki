@@ -1,4 +1,5 @@
 using Amiki.Domain;
+using Amiki.Domain.Activity;
 using Amiki.Domain.Assistant;
 using Amiki.Domain.Clock;
 using Amiki.Domain.Diary;
@@ -45,6 +46,7 @@ public interface IAmikiDb
     DbSet<TimeBlock> TimeBlocks { get; }
     DbSet<Subject> Subjects { get; }
     DbSet<GradeGoal> GradeGoals { get; }
+    DbSet<SharedActivity> SharedActivity { get; }
 
     DbSet<T> Set<T>() where T : class;
 

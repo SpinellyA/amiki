@@ -9,6 +9,8 @@ public enum AssistantArea
     Inbox,
     WeeklyNotes,
     Grades,
+    /// <summary>Apps and sites used on the PC, from Amy. Only for the owner.</summary>
+    Activity,
     /// <summary>What she knows about you ("remember this").</summary>
     Memory,
 }

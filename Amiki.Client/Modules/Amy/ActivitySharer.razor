@@ -1,0 +1,49 @@
+@* Shows nothing. Keeps what Amiki knows about your activity up to date: when Amiki opens, every few
+   minutes, and right after you change something about it here. *@
+@implements IDisposable
+@inject ActivitySharing Sharing
+@inject DesktopHelper Desktop
+@inject AssistantSettingsStore Settings
+
+@code {
+    private static readonly TimeSpan Every = TimeSpan.FromMinutes(5);
+
+    private readonly CancellationTokenSource _gone = new();
+    private bool _allowed;
+
+    protected override void OnInitialized()
+    {
+        _allowed = Settings.Current.SeeActivity;
+        Desktop.ActivityChanged += Sync;
+        Settings.Changed += OnSettings;
+        _ = RepeatAsync();
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        Desktop.ActivityChanged -= Sync;
+        Settings.Changed -= OnSettings;
+    }
+
+    private async Task RepeatAsync()
+    {
+        using var timer = new PeriodicTimer(Every);
+        try
+        {
+            do await Sharing.SyncAsync();
+            while (await timer.WaitForNextTickAsync(_gone.Token));
+        }
+        catch (OperationCanceledException) { /* the page closed */ }
+    }
+
+    private void Sync() => _ = Sharing.SyncAsync();
+
+    // The settings are also reloaded every half minute, mostly without a change.
+    private void OnSettings()
+    {
+        if (_allowed == Settings.Current.SeeActivity) return;
+        _allowed = Settings.Current.SeeActivity;
+        Sync();
+    }
+}

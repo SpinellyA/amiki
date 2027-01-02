@@ -19,6 +19,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="Amiki.Domain" />
+    <Using Include="Amiki.Domain.Activity" />
     <Using Include="Amiki.Domain.Assistant" />
     <Using Include="Amiki.Domain.Clock" />
     <Using Include="Amiki.Domain.Diary" />

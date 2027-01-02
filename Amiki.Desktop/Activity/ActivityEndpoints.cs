@@ -5,6 +5,7 @@ namespace Amiki.Desktop.Activity;
 /// <summary>
 /// Which apps and sites your time went to.
 ///   GET  /activity?from=&amp;to=   the days from and to, both included
+///   GET  /activity/summary     the last month by name, without page titles, for Amiki's chat
 ///   PUT  /activity/on          start or pause counting
 ///   PUT  /activity/kind        what an app or site is
 ///   PUT  /activity/rule        what pages with certain words in the title are
@@ -20,6 +21,12 @@ public static class ActivityEndpoints
             if (to < from || to.DayNumber - from.DayNumber > ActivityReport.KeepDays) return No("Pick fewer days.");
             recorder.Save();
             return Results.Ok(reports.Between(from, to));
+        });
+
+        app.MapGet("/activity/summary", (ActivityRecorder recorder, ActivityReports reports, TimeProvider clock) =>
+        {
+            recorder.Save();
+            return reports.Summary(DateOnly.FromDateTime(clock.GetLocalNow().DateTime));
         });
 
         app.MapPut("/activity/on", (SetActivityRequest request, ActivityChoicesFile choices, HistoryImport import) =>

@@ -29,6 +29,11 @@
             <MudSwitch T="bool" Value="S.SeeInbox" ValueChanged="v => Edit(s => s.SeeInbox = v)" Color="Color.Primary" Label="Inbox" />
             <MudSwitch T="bool" Value="S.SeeWeeklyNotes" ValueChanged="v => Edit(s => s.SeeWeeklyNotes = v)" Color="Color.Primary" Label="Weekly review notes" />
             <MudSwitch T="bool" Value="S.SeeGrades" ValueChanged="v => Edit(s => s.SeeGrades = v)" Color="Color.Primary" Label="Grades" />
+            @if (IsOwner)
+            {
+                <MudSwitch T="bool" Value="S.SeeActivity" ValueChanged="v => Edit(s => s.SeeActivity = v)" Color="Color.Primary"
+                           Label="Activity from Amy (names and times of apps and sites, no page titles). Off also deletes it from your account." />
+            }
             <MudDivider Class="my-2" />
             <MudSwitch T="bool" Value="S.CanPropose" ValueChanged="v => Edit(s => s.CanPropose = v)" Color="Color.Primary"
                        Label="Let her suggest changes (add, edit or remove things). Each one waits for your “Do it”." />

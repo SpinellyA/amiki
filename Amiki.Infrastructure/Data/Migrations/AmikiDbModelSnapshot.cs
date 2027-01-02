@@ -23,6 +23,26 @@ namespace Amiki.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Amiki.Domain.Activity.SharedActivity", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Days")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("UserId", "Id");
+
+                    b.ToTable("shared_activity", (string)null);
+                });
+
             modelBuilder.Entity("Amiki.Domain.Assistant.AssistantSettings", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -43,6 +63,9 @@ namespace Amiki.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("SeeActivity")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("SeeGrades")
                         .HasColumnType("boolean");

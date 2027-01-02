@@ -15,7 +15,7 @@
         </div>
     }
     <MudText Typo="Typo.body2" Class="muted">
-        This stays on this PC. Amiki's assistant can't see it, and days older than @ActivityReport.KeepDays days are deleted.
+        Amiki's chat can see the last @SharedActivity.MaxDays days by app and site name, Incognito as one total. That summary is saved in your Amiki account and goes to Google's Gemini when you ask about it. Page titles stay on this PC. You can switch it off in Amiki's settings. Days older than @ActivityReport.KeepDays days are deleted.
     </MudText>
     <MudButton Size="Size.Small" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete" OnClick="DeleteAsync">Delete all activity</MudButton>
 </div>
@@ -28,7 +28,7 @@
     private async Task DeleteAsync()
     {
         var sure = await Dialogs.ShowMessageBoxAsync("Delete all activity?",
-            "Every recorded day goes, and it can't be undone. How you sorted apps and sites stays.",
+            "Every recorded day goes, and it can't be undone. How you sorted apps and sites stays. Amiki's copy goes too, once Amiki is open in the browser on this PC.",
             yesText: "Delete", cancelText: "Cancel");
         if (sure == true) await TellAsync(Desktop.DeleteActivityAsync());
     }
